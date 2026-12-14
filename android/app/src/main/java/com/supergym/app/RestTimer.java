@@ -45,6 +45,8 @@ final class RestTimer {
         prefs(ctx).edit().remove(KEY_END).apply();
         Alarms.cancel(ctx, intent(ctx, ACTION_DONE));
         Notifications.cancel(ctx, Notifications.ID_TIMER);
+        // Saat kumandası açıksa saat "sıradaki set"e döner.
+        WatchRemote.refresh(ctx);
     }
 
     /** Sayaç çalışıyorsa bitiş zamanı, çalışmıyorsa 0. */

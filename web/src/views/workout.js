@@ -1,7 +1,7 @@
 // Antrenman ekranı (Ritim): seçili hareketin setleri bir halkanın dilimleri, diğer
 // hareketler altta yörüngedeki daireler.
 import { h, today, addDays, longDate, shortDate, relativeDay, isValidDate, num, parseNum, hoursMinutes, clock, WEEKDAYS, parseDate } from '../util.js'
-import { state, exercise, workoutFor, saveWorkout, lastBefore, records, volume, workSets, suggestion, workoutMinutes } from '../state.js'
+import { state, exercise, workoutFor, findWorkout, saveWorkout, lastBefore, records, volume, workSets, suggestion, workoutMinutes } from '../state.js'
 import { go, render, show, button, icon, roundBtn } from '../ui.js'
 import { pickExercise, editTemplate, editExercise } from '../sheets.js'
 import { startRest } from '../timer.js'
@@ -9,6 +9,21 @@ import { segmentRing, progressRing } from '../rings.js'
 
 // Her gün için seçili hareketin sırası.
 const activeByDate = {}
+
+// Her gün için seçili hareketin kutularındaki değerler (a: kilo ya da dakika, b: tekrar ya da
+// km). Saatten de değiştirilir. Hareket ya da set sayısı değişince yeniden hesaplanır: bu
+// hareketin son seti, yoksa öneri, yoksa geçen seferin ilk seti.
+const drafts = {}
+function draft(date, i) {
+  const it = workoutFor(date).items[i]
+  const key = `${i}:${it.exerciseId}:${it.sets.length}`
+  if (drafts[date]?.key === key) return drafts[date]
+  const ex = exercise(it.exerciseId)
+  const tip = suggestion(ex, date)
+  const prev = (!workSets(it.sets).length && tip ? { weight: tip.weight, reps: tip.reps } : it.sets[it.sets.length - 1]) || lastBefore(ex.id, date)?.sets[0] || {}
+  const cardio = ex.kind === 'cardio'
+  return (drafts[date] = { key, a: (cardio ? prev.minutes : prev.weight) || 0, b: (cardio ? prev.km : prev.reps) || 0 })
+}
 
 // Kutuda gösterilecek sayı: 0 ise boş, ondalık ayırıcı virgül.
 const field = (n) => (n ? String(n).replace('.', ',') : '')
@@ -205,8 +220,9 @@ function focus(date, i) {
   const goal = target(date, it)
   const rpeOn = !cardio && state.data.settings.showRpe
 
-  // Kutular: bu hareketin son setiyle, yoksa öneriyle ya da geçen seferin ilk setiyle dolu gelir.
-  const prev = (!work.length && tip ? { weight: tip.weight, reps: tip.reps } : it.sets[it.sets.length - 1]) || last?.sets[0] || {}
+  // Kutular: bu hareketin son setiyle, yoksa öneriyle ya da geçen seferin ilk setiyle dolu gelir
+  // (saatten değiştirildiyse o değerle).
+  const d = draft(date, i)
   let warmup = false
 
   const big = h('span', { class: 'text-[76px] font-semibold leading-none tracking-tight tabular-nums' })
@@ -215,15 +231,15 @@ function focus(date, i) {
   const refresh = () => {
     const a = A.get()
     const b = B.get()
+    d.a = a
+    d.b = b
     big.textContent = num(a) || '0'
     unit.textContent = cardio ? `dk · ${num(b)} km` : `kg × ${b || 0} tekrar`
     setLabel.textContent = warmup ? 'Isınma seti' : `Set ${work.length + 1} / ${goal}`
     warmBtn.className = `rounded-full px-4 py-2 text-sm ${warmup ? 'bg-mint/15 text-mint ring-1 ring-mint/60' : 'text-muted ring-1 ring-line'}`
   }
-  const A = cardio
-    ? stepper(prev.minutes, 1, 'dk', 'Süre', refresh)
-    : stepper(prev.weight, ex.increment || 2.5, 'kg', 'Kilo', refresh)
-  const B = cardio ? stepper(prev.km, 0.5, 'km', 'Mesafe', refresh) : stepper(prev.reps, 1, '', 'Tekrar', refresh, true)
+  const A = cardio ? stepper(d.a, 1, 'dk', 'Süre', refresh) : stepper(d.a, ex.increment || 2.5, 'kg', 'Kilo', refresh)
+  const B = cardio ? stepper(d.b, 0.5, 'km', 'Mesafe', refresh) : stepper(d.b, 1, '', 'Tekrar', refresh, true)
   const R = rpeOn ? stepper(0, 0.5, '', 'Zorluk (RPE)', refresh, false, 'RPE') : null
   const warmBtn = h(
     'button',
@@ -648,4 +664,42 @@ function removeItem(date, i) {
   activeByDate[date] = Math.max(0, i - 1)
   saveWorkout(w)
   render()
+}
+
+// --- Saat kumandası (bkz. watch.js) ---
+
+// Bugünün seçili hareketi saatte gösterilmek üzere: hareket, set, kutulardaki değer.
+export function watchInfo() {
+  const date = today()
+  const w = findWorkout(date)
+  if (!w?.items.length) return null
+  const i = activeIndex(date, w)
+  const it = w.items[i]
+  const ex = exercise(it.exerciseId)
+  const d = draft(date, i)
+  return {
+    exercise: ex.name,
+    set: `Set ${workSets(it.sets).length + 1}/${target(date, it)}`,
+    value: ex.kind === 'cardio' ? `${num(d.a)} dk · ${num(d.b)} km` : `${num(d.a)} kg × ${Math.round(d.b) || 0}`,
+  }
+}
+
+// Saatten gelen komut: 'plus'/'minus' kiloyu (kardiyoda süreyi) değiştirir, 'done' seti
+// kutulardaki değerlerle tamamlar (ısınma değil, RPE'siz). Bugünün antrenmanı boşsa bir şey yapmaz.
+export function watchCommand(cmd) {
+  const date = today()
+  const w = findWorkout(date)
+  if (!w?.items.length) return
+  const i = activeIndex(date, w)
+  const ex = exercise(w.items[i].exerciseId)
+  const cardio = ex.kind === 'cardio'
+  const d = draft(date, i)
+  if (cmd === 'plus' || cmd === 'minus') {
+    const step = cardio ? 1 : ex.increment || 2.5
+    d.a = Math.max(0, round2(d.a + (cmd === 'plus' ? step : -step)))
+    // Bir kutuya yazılıyorsa ekran çizilmez (klavye kapanmasın).
+    if (!['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) render()
+  } else if (cmd === 'done') {
+    addSet(date, i, cardio ? { minutes: d.a, km: d.b } : { weight: d.a, reps: Math.round(d.b) })
+  }
 }

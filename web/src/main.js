@@ -7,6 +7,7 @@ import { calendarView } from './views/calendar.js'
 import { progressView } from './views/progress.js'
 import { exercisesView } from './views/exercises.js'
 import { planView, importData } from './views/plan.js'
+import { syncWatch } from './watch.js'
 
 const TABS = [
   { id: 'antrenman', label: 'Antrenman', view: workoutView, icon: [['circle', 12, 12, 8], ['circle', 12, 12, 3]] },
@@ -74,6 +75,7 @@ function render() {
   const { tab, arg } = route()
   const current = TABS.find((t) => t.id === tab) || TABS[0]
   view.replaceChildren(current.view(arg))
+  syncWatch()
   nav.replaceChildren(
     h(
       'div',

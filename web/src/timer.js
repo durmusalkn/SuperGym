@@ -23,6 +23,18 @@ const RING = 300
 const R = (RING - 6) / 2
 const C = 2 * Math.PI * R
 
+// Sayaç başlayınca, değişince ya da kapanınca çağrılır (saat kumandası için, bkz. watch.js).
+let onChange = () => {}
+export const onRestChange = (fn) => (onChange = fn)
+
+// Sürmekte olan dinlenme: { end (epoch ms), total (sn) }; yoksa null. Bildirimden "Bitir"e
+// basıldıysa da null.
+export function restState() {
+  if (!tick || end <= Date.now()) return null
+  if (native() && !native().restEndsAt()) return null
+  return { end, total }
+}
+
 // info: { title, nextLabel, nextValue, after } — tam ekranda gösterilir.
 export function startRest(seconds, restInfo = {}) {
   if (!seconds) return
@@ -50,6 +62,7 @@ export function startRest(seconds, restInfo = {}) {
   android()?.keepScreenOn?.(true)
   build()
   update()
+  onChange()
 }
 
 export function stopRest() {
@@ -60,6 +73,7 @@ export function stopRest() {
   android()?.keepScreenOn?.(false)
   hideOverlay()
   mini().replaceChildren()
+  onChange()
 }
 
 function hideOverlay() {
@@ -75,6 +89,7 @@ function adjust(sec) {
   total = Math.max(total + sec, 1)
   if (end > Date.now()) native()?.startRest(end)
   update()
+  onChange()
 }
 
 function setExpanded(on) {
@@ -185,6 +200,7 @@ function update() {
 function finish() {
   clearInterval(tick)
   tick = null
+  onChange()
   android()?.keepScreenOn?.(false)
   // Android'de titreşimi alarm yapar (iki kez titremesin diye burada yapılmaz).
   if (!native()) {

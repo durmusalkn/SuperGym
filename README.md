@@ -38,6 +38,9 @@ Tasarım dili **Ritim**: antrenman bir döngü (efor, nefes, tekrar), bu yüzden
 - **Kas grubu dengesi:** son 7/30 günde hangi gruba kaç set yapıldığı.
 - **Android:** dinlenme sayacı arka planda bildirimle sürer; uzun ara hatırlatması;
   ana ekran widget'ı (bu hafta, seri, son antrenman); İndirilenler/SuperGym klasörüne otomatik yedek.
+- **Saat kumandası:** Gadgetbridge ile bağlı saatin (örn. Redmi Watch 3 Active) müzik ekranında hareket,
+  set, kilo ve dinlenme görünür; saatin müzik düğmeleriyle kilo değişir ve set tamamlanır
+  ([docs/saat.md](docs/saat.md)).
 - **Yedek:** dışa/içe aktarma. Eski sürümün verileri ve yedekleri otomatik olarak yeni yapıya çevrilir
   (çevrilmeden önceki dosya `supergym.json.vN-yedek` olarak saklanır). 4. sürümde eksik hazır hareketler
   eklenir, eski "antrenman günlerim" hatırlatmaları aynı saatte çalan alarmlara dönüşür. Alarm resmi yedeğe girmez.

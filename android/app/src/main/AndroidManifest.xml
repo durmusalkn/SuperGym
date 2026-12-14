@@ -18,6 +18,9 @@
     <!-- Telefon kullanılırken de alarm fotoğrafının tam ekran açılması için (kullanıcı
          Plan sekmesinden açarsa). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Saat kumandası: antrenman sürerken uygulama arka planda ayakta kalsın (medya oturumu). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- Telefon yeniden başlayınca hatırlatma alarmını yeniden kurmak için. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Otomatik yedek için (yalnızca Android 9 ve öncesi; sonrasında izin gerekmez). -->
@@ -56,6 +59,15 @@
         <receiver
             android:name=".RestAlarmReceiver"
             android:exported="false" />
+
+        <receiver
+            android:name=".WatchReceiver"
+            android:exported="false" />
+
+        <service
+            android:name=".WatchService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <receiver
             android:name=".WorkoutAlarmReceiver"

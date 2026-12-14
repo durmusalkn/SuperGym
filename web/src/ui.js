@@ -146,6 +146,7 @@ export const android = () => window.SuperGymAndroid
 const ICONS = {
   x: 'M6 6l12 12M18 6L6 18',
   plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   left: 'M15 5l-7 7 7 7',
   right: 'M9 5l7 7-7 7',

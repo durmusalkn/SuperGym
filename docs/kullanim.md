@@ -145,6 +145,11 @@ optimizasyonundan çıkar.
 
 **Ayarlar:** dinlenme süresi, setlerde zorluk (RPE) kutusu.
 
+**Saat kumandası:** Gadgetbridge ile bağlı saatin müzik ekranında bugünün hareketi, seti,
+kilosu ve dinlenmenin bitiş saati görünür. Saatte oynat/duraklat seti tamamlar (dinlenmedeyse
+dinlenmeyi bitirir), sonraki/önceki şarkı kiloyu artırır/azaltır. Kurulum ve sınırlar:
+[saat.md](saat.md).
+
 **Uzun ara uyarısı:** "N gün gidilmezse" ve saati. O gün antrenman girdiysen bildirim gelmez.
 
 **Yapay zekâ antrenörü (deneme):** **Denemeyi aç** son 4 haftanın antrenmanlarından bir

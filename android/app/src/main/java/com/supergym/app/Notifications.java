@@ -22,12 +22,14 @@ final class Notifications {
     static final String CH_REMINDER = "reminders";
     static final String CH_PREP = "workout_prep";
     static final String CH_ALARM = "workout_alarm"; // ses değişince sonuna sürüm eklenir
+    static final String CH_WATCH = "watch_remote";
 
     static final int ID_TIMER = 1;
     static final int ID_TIMER_DONE = 2;
     static final int ID_REMINDER = 3;
     static final int ID_PREP = 4;
     static final int ID_ALARM = 5;
+    static final int ID_WATCH = 6;
 
     private Notifications() {
     }
@@ -68,7 +70,12 @@ final class Notifications {
         alarm.setBypassDnd(true);
         alarm.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
 
-        manager(ctx).createNotificationChannels(Arrays.asList(running, done, reminders, prep, alarm));
+        NotificationChannel watch = new NotificationChannel(CH_WATCH, "Saat kumandası",
+                NotificationManager.IMPORTANCE_LOW);
+        watch.setDescription("Antrenmanı saatin müzik ekranında gösterir (Gadgetbridge)");
+        watch.setShowBadge(false);
+
+        manager(ctx).createNotificationChannels(Arrays.asList(running, done, reminders, prep, alarm, watch));
     }
 
     @SuppressWarnings("deprecation")

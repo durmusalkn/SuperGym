@@ -23,7 +23,8 @@ SuperGym, telefonun içinde çalışan küçük bir web uygulamasıdır. Üç ka
 - **Arayüz (`web/`)**: çerçevesiz düz JavaScript. Ekranları her değişiklikte baştan
   çizer; veriyi yalnızca API üzerinden değiştirir.
 - **Android kabuğu (`android/`)**: WebView'i açar ve web'in yapamadıklarını yapar:
-  dosya kaydetme/seçme, bildirim, alarm, titreşim, ana ekran widget'ı, otomatik yedek.
+  dosya kaydetme/seçme, bildirim, alarm, titreşim, ana ekran widget'ı, otomatik yedek,
+  saat kumandası (Gadgetbridge ile saatin müzik ekranı).
 
 Bulut ya da hesap yoktur; veri yalnızca telefonda durur. İnternet izni telefonun kendi
 içindeki sunucuya (127.0.0.1) bağlanmak (`res/xml/network_security_config.xml` şifresiz
@@ -111,6 +112,7 @@ update(fn):  kopya = clone(veri) → fn(kopya) → normalize(kopya) → validate
 | `util.js` | `h()`/`svg()` DOM yardımcıları, tarih ve sayı biçimleri, kas grubu renkleri |
 | `rings.js` | Ritim tasarımının halkaları (`segmentRing`, `progressRing`) |
 | `timer.js` | Dinlenme: tam ekran nefes görünümü, küçük baloncuk, Android alarmıyla eşgüdüm |
+| `watch.js` | Saat kumandası: bugünün antrenmanını Android'e bildirir, saatten gelen komutları işler ([saat.md](saat.md)) |
 | `sheets.js` | Paneller: hareket seçme, hareket düzenleme, program düzenleme ve kopyalama, hızlı puanlama |
 | `views/workout.js` | Antrenman ekranı |
 | `views/calendar.js` | Takvim ekranı (ve hafta serisi hesabı) |

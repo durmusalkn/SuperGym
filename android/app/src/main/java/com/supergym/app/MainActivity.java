@@ -80,6 +80,10 @@ public class MainActivity extends Activity {
             }
         });
         webView.addJavascriptInterface(new Bridge(), "SuperGymAndroid");
+        // Saatten gelen komutlar arayüze iletilir (seti arayüz ekler).
+        WatchRemote.setListener(cmd -> {
+            if (webView != null) webView.evaluateJavascript("window.onWatch && window.onWatch('" + cmd + "')", null);
+        });
 
         // Android 15'te uygulama ekranın tamamına çizilir; durum çubuğu, alt gezinme
         // çubuğu ve klavye kadar boşluk bırakılmazsa arayüz bunların altında kalır.
@@ -134,6 +138,14 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         visible = false;
+    }
+
+    @Override
+    protected void onDestroy() {
+        // Arayüz kapanınca saatin düğmeleri cevapsız kalır; kumanda da kapanır.
+        WatchRemote.setListener(null);
+        WatchRemote.stop(this);
+        super.onDestroy();
     }
 
     @Override
@@ -385,6 +397,24 @@ public class MainActivity extends Activity {
                 if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             });
+        }
+
+        // --- Saat kumandası (bkz. web/src/watch.js, WatchRemote) ---
+
+        @JavascriptInterface
+        public boolean watchEnabled() {
+            return WatchRemote.enabled(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void setWatchEnabled(boolean on) {
+            WatchRemote.setEnabled(MainActivity.this, on);
+        }
+
+        // Saatte gösterilecek bilgi (JSON); boşsa kumanda kapanır.
+        @JavascriptInterface
+        public void watchUpdate(String json) {
+            WatchRemote.update(MainActivity.this, json);
         }
 
         // --- Yapay zekâ antrenörü denemesi (bkz. web/src/coach.js) ---

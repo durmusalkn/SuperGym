@@ -4,6 +4,7 @@ import { state, api, mutate, exercise } from '../state.js'
 import { render, show, card, button, input, select, sectionTitle, icon, android } from '../ui.js'
 import { editTemplate } from '../sheets.js'
 import { coachSection } from '../coach.js'
+import { watchSupported, watchEnabled, setWatchEnabled } from '../watch.js'
 
 export function planView() {
   return h(
@@ -13,6 +14,7 @@ export function planView() {
     templatesSection(),
     alarmsSection(),
     settingsSection(),
+    watchSection(),
     inactiveSection(),
     coachSection(),
     backupSection(),
@@ -400,6 +402,52 @@ function settingsSection() {
           h('span', { class: 'block text-xs text-zinc-500' }, '1 = çok kolay, 10 = bir tekrar daha yapamazdın. İsteğe bağlı; boş bırakılabilir.'),
         ),
       ),
+    ),
+  ]
+}
+
+// Saat kumandası (yalnızca Android uygulamasında; bkz. watch.js ve docs/saat.md).
+function watchSection() {
+  if (!watchSupported()) return null
+  const on = watchEnabled()
+  const a = android()
+  const step = (name, text) =>
+    h('li', { class: 'flex items-center gap-3' }, h('span', { class: 'flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-line' }, icon(name, 14)), h('span', {}, text))
+  return [
+    sectionTitle('Saat kumandası'),
+    card(
+      {},
+      h(
+        'div',
+        { class: 'flex items-center gap-3' },
+        h(
+          'div',
+          { class: 'min-w-0 flex-1' },
+          h('p', { class: 'text-sm' }, 'Antrenmanı saatte göster'),
+          h('p', { class: 'text-xs text-zinc-500' }, 'Gadgetbridge ile bağlı saatin müzik ekranında hareket, set, kilo ve dinlenme görünür.'),
+        ),
+        toggle(on, (v) => {
+          setWatchEnabled(v)
+          render()
+        }, 'Saat kumandası'),
+      ),
+      on && a.notificationsAllowed && !a.notificationsAllowed()
+        ? h(
+            'button',
+            { type: 'button', class: 'mt-3 w-full rounded-[20px] bg-sun/10 px-4 py-3 text-left text-sm text-sun', onclick: () => a.requestNotifications() },
+            'Bildirim izni kapalı: saat bilgiyi alamaz. İzin vermek için dokun.',
+          )
+        : null,
+      on
+        ? h(
+            'ul',
+            { class: 'mt-4 space-y-2 border-t border-line pt-4 text-xs text-zinc-400' },
+            step('check', 'Oynat/duraklat: seti tamamla (dinlenmedeyse dinlenmeyi bitir)'),
+            step('plus', 'Sonraki şarkı: kiloyu artır (kardiyoda süreyi)'),
+            step('minus', 'Önceki şarkı: kiloyu azalt'),
+            h('li', { class: 'text-zinc-500' }, 'Tekrar sayısı telefondaki kutudan gelir. Yalnızca bugünün antrenmanı ve içinde hareket varken görünür. Telefonda müzik çalarken saatin müzik ekranını SuperGym alır.'),
+          )
+        : null,
     ),
   ]
 }

@@ -28,6 +28,9 @@ WebView'de gösterir ve web'in yapamadıklarını yapar.
 | `Backup` | Otomatik yedeği İndirilenler/SuperGym klasörüne yazar, eskilerini siler. |
 | `Notifications` | Bildirim kanalları ve ortak bildirim ayarları. |
 | `Alarms` | Tam zamanlı alarm kurma (izin yoksa birkaç dakika gecikebilen alarma düşer). |
+| `WatchRemote` | Saat kumandası: bugünün antrenmanını medya oturumu ("çalan şarkı") ve medya bildirimi olarak yayımlar; oturumun düğmelerini ve bildirimdeki düğmeleri arayüze iletir (`window.onWatch`). Ayar SharedPreferences `supergym` › `watch_remote`. |
+| `WatchService` | Saat kumandası açıkken uygulamayı arka planda ayakta tutan ön plan servisi (`mediaPlayback`); bildirimi `WatchRemote` hazırlar. |
+| `WatchReceiver` | Saat kumandası bildirimindeki düğmeler. |
 | `Nano` | Gemini Nano (ML Kit GenAI Prompt API, AICore): durum, model indirme, soru. Kotlin suspend fonksiyonları (`checkStatus`, `getBaseModelName`) Java'dan bir `Continuation` ile çağrılır. Yalnızca destekleyen telefonlarda çalışır (örn. Pixel 9+, Galaxy S25/S26). |
 
 ## Köprü: `window.SuperGymAndroid`
@@ -60,6 +63,8 @@ Arayüzden çağrılan Java metotları (`MainActivity.Bridge`). Arayüz her ça�
 | `exactAlarmsAllowed() → boolean` / `openExactAlarmSettings()` | "Alarmlar ve hatırlatıcılar" izni | aynı |
 | `testAlarm()` | 10 saniye sonra bir kez (tekrarlamadan) çalan deneme alarmı | Plan › Alarm ekranı ve sesi |
 | `takeAlarmStart() → string` | "Antrenmana girdim" denildiyse `{"templateId": "…"}` (bir kez), yoksa boş | `main.js` `alarmStart` |
+| `watchEnabled() → boolean` / `setWatchEnabled(açık)` | Saat kumandası açık mı; kapatınca bildirim ve oturum kalkar | Plan › Saat kumandası |
+| `watchUpdate(json)` | Saatte gösterilecek bilgi: `{"exercise","set","value","restEnd","restTotal"}` (ms); boş metin kumandayı kapatır | `watch.js` `syncWatch` |
 | `nanoStatus()` | Gemini Nano'nun durumu; `window.onNano({type:"status", status, model?, error?})` (`status`: `available`, `downloadable`, `downloading`, `unavailable`, `error`) | Plan › Yapay zekâ antrenörü › Deneme |
 | `nanoDownload()` | Modeli indirir; `onNano({type:"progress", bytes})`, bitince `{type:"downloaded"}` | aynı |
 | `nanoAsk(metin)` | Nano'ya sorar; `onNano({type:"answer", text})` ya da `{type:"error", error}` | aynı |
@@ -69,8 +74,9 @@ Java'dan arayüze: `window.onExportDone(ok)` (dışa aktarma bitti),
 `window.onAppResume()` (uygulama öne geldi; sayaç yeniden kontrol edilir),
 `window.onAlarmStart()` (alarmdan "Antrenmana girdim" ile açıldı; arayüz `takeAlarmStart`'ı
 okur ve o günün programını bugünün antrenmanına ekler) ve
-`window.onAlarmSoundChanged(ok)` (alarm sesi seçildi ya da dosya kopyalandı) ve
-`window.onNano(mesaj)` (Gemini Nano sonucu).
+`window.onAlarmSoundChanged(ok)` (alarm sesi seçildi ya da dosya kopyalandı),
+`window.onNano(mesaj)` (Gemini Nano sonucu) ve `window.onWatch(komut)` (saatten ya da saat
+kumandası bildiriminden: `main`, `plus`, `minus`).
 
 `syncState` gövdesi (yalnızca değiştiğinde gönderilir):
 
@@ -98,6 +104,7 @@ adı ve hareketleri de gönderilir, çünkü hazırlık bildirimi uygulama kapal
 | `POST_NOTIFICATIONS` | Dinlenme ve hatırlatma bildirimleri | Android 13+; ilk dinlenmede istenir |
 | `USE_EXACT_ALARM` | Sayacın ekran kapalıyken de tam zamanında bitmesi | Android 13+; kurulumda verilir |
 | `SCHEDULE_EXACT_ALARM` (`maxSdkVersion 32`) | Aynısı, Android 12 için | |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Saat kumandası açıkken uygulama arka planda (ekran kapalıyken) dondurulmasın; yoksa saatin düğmeleri cevapsız kalır | Yalnızca kumanda açık ve bugünün antrenmanında hareket varken |
 | `RECEIVE_BOOT_COMPLETED` | Telefon yeniden başlayınca uzun ara ve antrenman alarmlarını kurmak | |
 | `USE_FULL_SCREEN_INTENT` | Alarmda fotoğrafın kilit ekranında tam ekran açılması | Android 14+'ta kullanıcı kapatabilir; Plan'da uyarı çıkar |
 | `SYSTEM_ALERT_WINDOW` | Telefon kullanılırken de alarm fotoğrafının tam ekran açılması | Kullanıcı Plan › "Telefon elindeyken de tam ekran aç"tan verir; vermezse yalnızca bildirim |
@@ -112,6 +119,8 @@ adı ve hareketleri de gönderilir, çünkü hazırlık bildirimi uygulama kapal
 | `reminders` — Antrenman hatırlatmaları | Varsayılan | Uzun ara uyarısı |
 | `workout_prep` — Antrenman hazırlığı | Yüksek | Gitmeden önce o günün programı ve hareketleri |
 | `workout_alarm`, `workout_alarm_N` — Antrenman alarmı | Yüksek | Alarm sesi (telefonun alarm ses düzeyiyle), titreşim, tam ekran fotoğraf. Ses değişince eski kanal silinir, sürüm numarası artan yeni kanal açılır (Android 8+'da kanalın sesi sonradan değiştirilemez). |
+
+| `watch_remote` — Saat kumandası | Düşük (sessiz) | Medya bildirimi: hareket · set, kilo × tekrar ya da dinlenme bitişi; Kilo −, Seti tamamla / Dinlenmeyi bitir, Kilo +. Gadgetbridge bunu saatin müzik ekranına gönderir. |
 
 Kullanıcı kanalları telefonun Ayarlar › Uygulamalar › SuperGym › Bildirimler
 bölümünden ayrı ayrı kapatabilir.
@@ -132,6 +141,41 @@ bölümünden ayrı ayrı kapatabilir.
 
 Arayüzdeki sayaç süreyi bitiş zamanından hesaplar; uygulama arka plandan dönünce
 doğru süreyle devam eder.
+
+### Saat kumandası
+
+Kullanım ve kurulum: [saat.md](saat.md). Saatle konuşan Gadgetbridge'dir; SuperGym yalnızca
+bir medya oturumu yayımlar. Gadgetbridge'in (kaynak koduna göre) yaptıkları:
+
+- Medya oturumu taşıyan bir bildirim gelince (`Notification.EXTRA_MEDIA_SESSION`) oturumun
+  başlık, sanatçı, süre, konum ve durumunu saate gönderir. Bu, bildirim filtrelerinden
+  (sürekli bildirim, düşük önem, ekran açık) **önce** yapılır.
+- Saatin oynat/duraklat/sonraki/önceki düğmelerini `MediaSessionManager.getActiveSessions`
+  listesinin **ilk** oturumuna `TransportControls` ile gönderir. Ses düğmeleri doğrudan
+  telefonun müzik sesini değiştirir.
+
+Akış:
+
+1. Arayüz her çizimde, kutularda değer değişince ve dinlenme değişince `watchUpdate` ile
+   bugünün seçili hareketini, set numarasını, kutulardaki değeri ve dinlenme bitişini gönderir
+   (`watch.js`; yalnızca değişince). Kumanda kapalıysa ya da bugün boşsa boş metin gider.
+2. `WatchRemote` metni hazırlar (dinlenme sürüyorsa bitiş saati ve sıradaki set), oturuma
+   yazar, durumu önce `PAUSED` sonra `PLAYING` yapar (Android çalmaya yeni başlayan oturumu
+   listenin başına alır; telefonda müzik çalarken de düğmeler SuperGym'e gelsin diye) ve medya
+   bildirimini gösterir. Gerekirse `WatchService`'i başlatır.
+3. Saatte düğmeye basılınca oturumun `onPlay`/`onPause` → `main`, `onSkipToNext` → `plus`,
+   `onSkipToPrevious` → `minus`. Aynı basışın iki kez gelmesine karşı `main` 800 ms içinde bir kez.
+4. Arayüz (`window.onWatch`): `main` dinlenme sürüyorsa dinlenmeyi bitirir, sürmüyorsa seti
+   kutulardaki değerle tamamlar (`addSet`: sıradaki hareket seçilir, dinlenme başlar);
+   `plus`/`minus` kiloyu (kardiyoda süreyi) hareketin artış miktarı kadar değiştirir. Sonra 1. adım.
+5. Dinlenme bitince ya da durdurulunca (`RestTimer.cancel`) `WatchRemote.refresh` saati
+   "sıradaki set"e döndürür; "Dinlenme bitti" bildirimi saate ayrıca gider ve saat titrer.
+6. Uygulama kapanınca (`MainActivity.onDestroy`, `WatchService.onTaskRemoved`) oturum ve
+   bildirim kalkar.
+
+Kutulardaki değerler (`workout.js` `draft`) günlük tutulur; hareket ya da set sayısı değişince
+yeniden hesaplanır. Telefonda kutu değişince saat, saatten değişince telefondaki kutu güncellenir
+(bir kutuya yazılırken ekran yeniden çizilmez).
 
 ### Antrenman alarmları
 
