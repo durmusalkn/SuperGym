@@ -2,7 +2,7 @@
 // hareketler altta yörüngedeki daireler.
 import { h, today, addDays, longDate, shortDate, relativeDay, isValidDate, num, parseNum, hoursMinutes, clock, WEEKDAYS, parseDate } from '../util.js'
 import { state, exercise, workoutFor, saveWorkout, lastBefore, records, volume, workSets, suggestion, workoutMinutes } from '../state.js'
-import { go, render, show, button, icon, roundBtn } from '../ui.js'
+import { ask, go, render, show, button, icon, roundBtn } from '../ui.js'
 import { pickExercise, editTemplate, editExercise } from '../sheets.js'
 import { startRest } from '../timer.js'
 import { segmentRing, progressRing } from '../rings.js'
@@ -637,10 +637,10 @@ function moveItem(date, i, d) {
   render()
 }
 
-function removeItem(date, i) {
+async function removeItem(date, i) {
   const w = workoutFor(date)
   const it = w.items[i]
-  if (it.sets.length && !confirm(`"${exercise(it.exerciseId).name}" ve ${it.sets.length} seti bu antrenmandan çıkarılsın mı?`)) return
+  if (it.sets.length && !(await ask(`"${exercise(it.exerciseId).name}" ve ${it.sets.length} seti bu antrenmandan çıkarılsın mı?`))) return
   // Önceki hareket bu harekete bağlıysa, bu hareketin kendi bağı yoksa bağ çözülür.
   const prevItem = w.items[i - 1]
   if (prevItem?.linkNext && !it.linkNext) delete prevItem.linkNext

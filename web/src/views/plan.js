@@ -1,7 +1,7 @@
 // Plan sekmesi: programlar, antrenman alarmları, ayarlar, yedek ve sıfırlama.
 import { h, today, shortDate, WEEKDAYS } from '../util.js'
 import { state, api, mutate, exercise } from '../state.js'
-import { render, show, card, button, input, select, sectionTitle, icon, android } from '../ui.js'
+import { ask, saveFile, render, show, card, button, input, select, sectionTitle, icon, android } from '../ui.js'
 import { editTemplate } from '../sheets.js'
 import { coachSection } from '../coach.js'
 
@@ -93,8 +93,8 @@ function updateAlarm(id, change) {
   saveAlarms(state.data.settings.alarms.map((a) => (a.id === id ? { ...a, ...change } : a)))
 }
 
-function removeAlarm(a) {
-  if (!confirm(`${WEEKDAYS[a.day]} ${a.time} alarmı silinsin mi?`)) return
+async function removeAlarm(a) {
+  if (!(await ask(`${WEEKDAYS[a.day]} ${a.time} alarmı silinsin mi?`))) return
   saveAlarms(state.data.settings.alarms.filter((x) => x.id !== a.id), 'Alarm silindi.')
 }
 
@@ -485,11 +485,7 @@ async function exportData() {
     if (android()) {
       android().exportFile(name, text)
     } else {
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
-      a.download = name
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+      await saveFile(name, text)
     }
   } catch (err) {
     show(err.message, false)
@@ -497,7 +493,7 @@ async function exportData() {
 }
 
 export async function importData(file) {
-  if (!confirm('İçe aktarılan yedek mevcut verilerin yerine geçecek. Devam edilsin mi?')) return
+  if (!(await ask('İçe aktarılan yedek mevcut verilerin yerine geçecek. Devam edilsin mi?'))) return
   try {
     const data = await mutate('POST', '/api/import', await file.text())
     show(`Yedek yüklendi: ${data.workouts.length} antrenman, ${data.exercises.length} hareket.`)
@@ -513,8 +509,8 @@ async function reset(scope) {
   const history =
     'Tüm antrenmanlar, setler ve vücut ağırlığı kayıtları silinecek. Hareketler, puanlar, programlar, alarmlar ve ayarlar kalır.\n\nDevam edilsin mi?'
   const all = 'TÜM veriler silinecek: antrenmanlar, kendi hareketlerin, puanlar, programların, alarmlar ve ayarlar. Uygulama ilk kurulum haline döner.\n\nDevam edilsin mi?'
-  if (!confirm(scope === 'all' ? all : history)) return
-  if (scope === 'all' && !confirm('Emin misin? Bu işlem geri alınamaz.')) return
+  if (!(await ask(scope === 'all' ? all : history))) return
+  if (scope === 'all' && !(await ask('Emin misin? Bu işlem geri alınamaz.'))) return
   try {
     await mutate('POST', '/api/reset', { scope })
     if (scope === 'all') {

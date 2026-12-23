@@ -43,6 +43,12 @@ Aynı soru (son 4 haftanın özeti, `web/src/coach.js` `coachPrompt`) üç yolla
 Go'nun Android'de internete çıkması: DNS için cgo çözümleyicisi (Android'de Go'nun
 varsayılanı), sertifikalar için `/system/etc/security/cacerts`.
 
+## Tarayıcıdaki deneme sürümü
+
+Aynı `core.Handler` ve aynı arayüz, sunucu olmadan tek bir web sayfasında da çalışır
+(`cmd/deneme`, WebAssembly; veri `localStorage`'da). Ayrıntı:
+[gelistirme.md](gelistirme.md#tarayıcıdaki-deneme-sürümü).
+
 ## Açılış
 
 1. `MainActivity.onCreate` → `Mobile.start(getFilesDir())` (gomobile ile üretilen sınıf).

@@ -27,11 +27,11 @@ type Store struct {
 }
 
 func OpenStore(dir string) (*Store, error) {
-	if err := os.MkdirAll(dir, 0o700); err != nil {
+	if err := makeDir(dir); err != nil {
 		return nil, err
 	}
 	s := &Store{path: filepath.Join(dir, "supergym.json")}
-	b, err := os.ReadFile(s.path)
+	b, err := readFile(s.path)
 	if errors.Is(err, os.ErrNotExist) {
 		// İlk açılış: hazır hareket listesiyle başla.
 		return s, s.write(newData())
@@ -49,7 +49,7 @@ func OpenStore(dir string) (*Store, error) {
 		// Bozuk dosya yüzünden uygulama hiç açılamaz hale gelmesin: dosyayı silmeden
 		// kenara al ve boş verilerle devam et.
 		bad := s.path + ".bozuk-" + time.Now().Format("20060102-150405")
-		if err := os.Rename(s.path, bad); err != nil {
+		if err := renameFile(s.path, bad); err != nil {
 			return nil, err
 		}
 		s.warning = "Veri dosyası okunamadı ve kenara alındı (" + filepath.Base(bad) +
@@ -368,36 +368,6 @@ func clone(d Data) Data {
 		panic(err)
 	}
 	return out
-}
-
-// writeFileAtomic, yarım yazılmış dosya kalmaması için önce geçici dosyaya yazar,
-// diske işlendiğinden emin olur (fsync) ve sonra asıl dosyanın yerine koyar.
-func writeFileAtomic(path string, b []byte) error {
-	tmp := path + ".tmp"
-	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o600)
-	if err != nil {
-		return err
-	}
-	if _, err := f.Write(b); err != nil {
-		f.Close()
-		return err
-	}
-	if err := f.Sync(); err != nil {
-		f.Close()
-		return err
-	}
-	if err := f.Close(); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		return err
-	}
-	// Yeniden adlandırmanın da kalıcı olması için klasörü de diske işle.
-	if d, err := os.Open(filepath.Dir(path)); err == nil {
-		d.Sync()
-		d.Close()
-	}
-	return nil
 }
 
 func newID() string {

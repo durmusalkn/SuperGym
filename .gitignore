@@ -2,6 +2,8 @@
 core/dist/*
 !core/dist/.gitkeep
 web/node_modules/
+# Tarayıcıdaki deneme sürümü (npm run build:deneme)
+web/deneme-dist/
 
 # Android
 android/.gradle/

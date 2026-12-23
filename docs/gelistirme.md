@@ -39,6 +39,31 @@ Telefon boyutu için tarayıcının geliştirici araçlarında 390×844 kullan. 
 köprüsü olmadığı için bildirim, alarm, widget ve otomatik yedek bilgisayarda çalışmaz
 (arayüz bunları atlar).
 
+## Tarayıcıdaki deneme sürümü
+
+Bilgisayara ya da telefona bir şey kurmadan denemek için uygulama tek başına bir web
+sayfası olarak da derlenir. Go çekirdeği aynen kullanılır; sunucu yerine sayfanın içinde
+WebAssembly olarak çalışır.
+
+```sh
+cd web && npm run build:deneme   # → web/deneme-dist (git'e girmez)
+```
+
+Çıkan klasör herhangi bir statik web sunucusundan açılabilir (`file://` ile açılmaz).
+
+- `cmd/deneme`: `core.Handler`'ı JavaScript'e `superGymIstek` olarak açar.
+- `core/disk_js.go`: dosyaların yerine tarayıcının deposunu (`localStorage`) kullanır;
+  normal sürümün karşılığı `core/disk.go`.
+- `web/src/deneme.js`: Go kodunu yükler, `fetch`'in yerine geçer; onay kutusu ve dosya
+  kaydetmeyi sağlar (sayfa başka bir sayfanın içindeyken `confirm()` çalışmaz). Normal
+  derlemeye ve APK'ya girmez.
+
+Arayüzde `confirm()` yerine `ui.js` `ask()`, indirme için `saveFile()` kullan.
+
+Veriler o tarayıcıda kalır, telefondaki uygulamayla eşitlenmez; taşımak için Dışa aktar /
+İçe aktar. Sayfayı aynı anda iki sekmede açma: son kaydeden sekme diğerinin yazdığını ezer.
+Android özellikleri ve Gemini API deneme sürümünde yoktur.
+
 ## Testler
 
 ```sh

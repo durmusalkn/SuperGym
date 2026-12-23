@@ -2,7 +2,7 @@
 // kas grubu dengesi çiçeği ve vücut ağırlığı.
 import { h, svg, today, addDays, shortDate, parseDate, num, parseNum, isValidDate, GROUPS, MONTHS, groupColor } from '../util.js'
 import { state, mutate, exercise, history as exHistory, records, oneRM, volume, workSets } from '../state.js'
-import { go, render, show, card, button, input, select, sectionTitle, empty, icon } from '../ui.js'
+import { ask, go, render, show, card, button, input, select, sectionTitle, empty, icon } from '../ui.js'
 import { setsSummary } from './workout.js'
 
 // Grafikte gösterilebilecek ölçüler.
@@ -306,7 +306,7 @@ function bodyWeight() {
     }
   }
   async function remove(d) {
-    if (!confirm(`${shortDate(d)} kaydı silinsin mi?`)) return
+    if (!(await ask(`${shortDate(d)} kaydı silinsin mi?`))) return
     try {
       await mutate('DELETE', `/api/bodyweights/${d}`)
       render()

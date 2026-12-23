@@ -8,7 +8,9 @@ export const state = {
 }
 
 export async function api(path, options = {}) {
-  const res = await fetch(path, {
+  // Tarayıcıdaki deneme sürümünde sunucu yoktur; istek sayfanın içindeki Go koduna gider.
+  const send = import.meta.env.MODE === 'deneme' ? (await import('./deneme.js')).request : fetch
+  const res = await send(path, {
     ...options,
     headers: { ...options.headers, 'X-SuperGym-Token': token },
   })

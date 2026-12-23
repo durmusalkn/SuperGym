@@ -10,6 +10,7 @@ Ayrıntılar `docs/` altında; önce `docs/mimari.md`.
 cd web && npm ci && npm run build && cd ..   # arayüz → core/dist (go:embed)
 go vet ./... && go test ./...                  # testler
 go run ./cmd/supergym                          # http://127.0.0.1:8080/?t=<anahtar>
+cd web && npm run build:deneme                 # sunucusuz deneme sürümü → web/deneme-dist
 ```
 
 Arayüz Go programına gömülür: arayüzü değiştirince `npm run build` ve Go programını

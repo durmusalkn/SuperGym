@@ -1,7 +1,7 @@
 // Alttan açılan paneller: hareket seçme, hareket düzenleme, program düzenleme.
 import { h, GROUPS, MUSCLES, num, parseNum } from './util.js'
 import { state, mutate, activeExercises, history, records, exercise } from './state.js'
-import { openSheet, closeSheet, show, groupDot, button, input, select, go, render, stars, icon } from './ui.js'
+import { ask, openSheet, closeSheet, show, groupDot, button, input, select, go, render, stars, icon } from './ui.js'
 
 const KINDS = [
   ['weight', 'Ağırlık (kg × tekrar)'],
@@ -155,7 +155,7 @@ export function editExercise(ex, { name = '', onCreated } = {}) {
     const msg = usedBefore
       ? `"${ex.name}" arşivlensin mi? Geçmiş antrenmanlarda görünmeye devam eder, yeni antrenmanlarda listede çıkmaz. Arşivden geri alabilirsin.`
       : `"${ex.name}" silinsin mi?`
-    if (!confirm(msg)) return
+    if (!(await ask(msg))) return
     try {
       await mutate('DELETE', `/api/exercises/${ex.id}`)
       closeSheet(() => {
@@ -321,7 +321,7 @@ export function editTemplate(t, exerciseIds = []) {
     }
   }
   async function remove() {
-    if (!confirm(`"${t.name}" programı silinsin mi? Antrenman geçmişin etkilenmez.`)) return
+    if (!(await ask(`"${t.name}" programı silinsin mi? Antrenman geçmişin etkilenmez.`))) return
     try {
       await mutate('DELETE', `/api/templates/${t.id}`)
       closeSheet(render)

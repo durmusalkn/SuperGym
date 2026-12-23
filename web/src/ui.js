@@ -95,6 +95,25 @@ window.addEventListener('popstate', () => {
   if (!document.getElementById('sheet').classList.contains('hidden')) hideSheet()
 })
 
+// --- Onay ve dosya kaydetme ---
+// Tarayıcıdaki deneme sürümü başka bir sayfanın içinde açılabildiği için confirm() ve
+// doğrudan indirme orada çalışmaz; ikisinin karşılığı deneme.js'tedir.
+
+export const DENEME = import.meta.env.MODE === 'deneme'
+
+export async function ask(text) {
+  return DENEME ? (await import('./deneme.js')).ask(text) : confirm(text)
+}
+
+export async function saveFile(name, text) {
+  if (DENEME) return (await import('./deneme.js')).saveFile(name, text)
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+
 // --- Küçük parçalar ---
 
 export const groupChip = (group) => {
