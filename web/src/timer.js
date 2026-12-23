@@ -85,16 +85,16 @@ function setExpanded(on) {
 }
 
 const pillBtn = (text, onclick, extra = '') =>
-  h('button', { type: 'button', class: `h-16 w-16 rounded-full font-sans text-base ${extra}`, onclick }, text)
+  h('button', { type: 'button', class: `h-16 w-20 rounded-[20px] font-sans text-base ${extra}`, onclick }, text)
 
 // Tam ekran görünüm bir kez kurulur; her saniye yalnızca metin ve halka güncellenir
 // (yeniden kurulursa nefes animasyonu baştan başlar).
 function build() {
   if (!expanded) return
   breathStart = Date.now()
-  const time = h('span', { class: 'text-7xl font-medium tracking-tight tabular-nums' })
-  const breath = h('p', { class: 'text-3xl font-light tracking-wide' }, 'Nefes al')
-  const arc = svg('circle', { cx: RING / 2, cy: RING / 2, r: R, fill: 'none', stroke: '#74e3c8', 'stroke-width': 4, 'stroke-linecap': 'round' })
+  const time = h('span', { class: 'text-7xl font-extrabold tracking-tight tabular-nums' })
+  const breath = h('p', { class: 'text-3xl font-bold' }, 'Nefes al')
+  const arc = svg('circle', { cx: RING / 2, cy: RING / 2, r: R, fill: 'none', stroke: '#1f7a6c', 'stroke-width': 4, 'stroke-linecap': 'round' })
   const circle = (size, opacity) =>
     h('div', { class: 'nefes absolute rounded-full bg-mint', style: `width:${size}px;height:${size}px;opacity:${opacity}` })
 
@@ -102,18 +102,18 @@ function build() {
   overlay().replaceChildren(
     h(
       'div',
-      { class: 'mx-auto flex h-full max-w-md flex-col items-center bg-[#121a1f] px-5 pb-6 pt-4' },
+      { class: 'mx-auto flex h-full max-w-md flex-col items-center bg-[#dcefe9] px-5 pb-6 pt-4' },
       h(
         'div',
         { class: 'flex w-full items-center justify-between' },
-        h('p', { class: 'text-sm text-[#9db5b8]' }, info.title || 'Dinlenme'),
+        h('p', { class: 'text-sm text-[#3f6a61]' }, info.title || 'Dinlenme'),
         h(
           'button',
-          { type: 'button', class: 'h-9 rounded-full border border-[#2b3b40] px-4 text-sm', onclick: () => setExpanded(false) },
+          { type: 'button', class: 'h-10 rounded-2xl border border-[#a9d0c6] px-4 text-sm', onclick: () => setExpanded(false) },
           'Küçült',
         ),
       ),
-      h('div', { class: 'mt-8 text-center' }, breath, h('p', { class: 'mt-1 text-sm text-[#9db5b8]' }, '4 saniye al · 6 saniye ver')),
+      h('div', { class: 'mt-8 text-center' }, breath, h('p', { class: 'mt-1 text-sm text-[#3f6a61]' }, '4 saniye al · 6 saniye ver')),
       h(
         'div',
         { class: 'relative mt-6 flex items-center justify-center', style: `width:${RING}px;height:${RING}px` },
@@ -123,25 +123,25 @@ function build() {
         svg(
           'svg',
           { width: RING, height: RING, viewBox: `0 0 ${RING} ${RING}`, class: 'absolute inset-0', style: 'transform: rotate(-90deg)', 'aria-hidden': 'true' },
-          svg('circle', { cx: RING / 2, cy: RING / 2, r: R, fill: 'none', stroke: '#22323a', 'stroke-width': 4 }),
+          svg('circle', { cx: RING / 2, cy: RING / 2, r: R, fill: 'none', stroke: '#bcdcd4', 'stroke-width': 4 }),
           arc,
         ),
-        h('div', { class: 'relative flex flex-col items-center', role: 'timer', 'aria-live': 'off' }, time, h('span', { class: 'mt-1 text-sm text-[#9db5b8]' }, 'dinlenme')),
+        h('div', { class: 'relative flex flex-col items-center', role: 'timer', 'aria-live': 'off' }, time, h('span', { class: 'mt-1 text-sm text-[#3f6a61]' }, 'dinlenme')),
       ),
       h(
         'div',
         { class: 'mt-8 flex gap-3.5' },
-        pillBtn('−15', () => adjust(-15), 'border border-[#2b3b40]'),
-        pillBtn('+15', () => adjust(15), 'border border-[#2b3b40]'),
-        pillBtn('Atla', stopRest, 'bg-mint font-semibold text-[#121a1f]'),
+        pillBtn('−15', () => adjust(-15), 'border border-[#a9d0c6]'),
+        pillBtn('+15', () => adjust(15), 'border border-[#a9d0c6]'),
+        pillBtn('Atla', stopRest, 'bg-mint font-semibold text-white'),
       ),
       h('div', { class: 'flex-1' }),
       info.nextValue
         ? h(
             'div',
-            { class: 'flex w-full items-center gap-3.5 rounded-[26px] bg-[#1a262c] px-5 py-4' },
-            h('div', { class: 'flex-1' }, h('p', { class: 'text-sm text-[#9db5b8]' }, info.nextLabel), h('p', { class: 'mt-0.5 text-xl font-semibold' }, info.nextValue)),
-            info.after ? h('span', { class: 'text-sm text-[#9db5b8]' }, info.after) : null,
+            { class: 'flex w-full items-center gap-3.5 rounded-[22px] bg-[#ffffff] px-5 py-4' },
+            h('div', { class: 'flex-1' }, h('p', { class: 'text-sm text-[#3f6a61]' }, info.nextLabel), h('p', { class: 'mt-0.5 text-xl font-semibold' }, info.nextValue)),
+            info.after ? h('span', { class: 'text-sm text-[#3f6a61]' }, info.after) : null,
           )
         : null,
     ),
@@ -168,15 +168,15 @@ function update() {
     mini().replaceChildren(
       h(
         'button',
-        { type: 'button', class: 'flex items-center gap-2.5 rounded-full bg-[#1a262c] py-2 pl-2 pr-4 shadow-lg shadow-black/40', onclick: () => setExpanded(true), 'aria-label': 'Dinlenmeyi aç' },
+        { type: 'button', class: 'flex items-center gap-2.5 rounded-full bg-[#ffffff] py-2 pl-2 pr-4 shadow-lg shadow-text/15', onclick: () => setExpanded(true), 'aria-label': 'Dinlenmeyi aç' },
         svg(
           'svg',
           { width: 32, height: 32, viewBox: '0 0 32 32', style: 'transform: rotate(-90deg)', 'aria-hidden': 'true' },
-          svg('circle', { cx: 16, cy: 16, r, fill: 'none', stroke: '#2b3b40', 'stroke-width': 4 }),
-          svg('circle', { cx: 16, cy: 16, r, fill: 'none', stroke: '#74e3c8', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-dasharray': `${ratio * c} ${c}` }),
+          svg('circle', { cx: 16, cy: 16, r, fill: 'none', stroke: '#a9d0c6', 'stroke-width': 4 }),
+          svg('circle', { cx: 16, cy: 16, r, fill: 'none', stroke: '#1f7a6c', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-dasharray': `${ratio * c} ${c}` }),
         ),
         h('span', { class: 'text-lg font-medium tabular-nums' }, duration(left)),
-        h('span', { class: 'text-sm text-[#9db5b8]' }, 'dinlenme'),
+        h('span', { class: 'text-sm text-[#3f6a61]' }, 'dinlenme'),
       ),
     )
   }
@@ -195,7 +195,7 @@ function finish() {
   mini().replaceChildren(
     h(
       'button',
-      { type: 'button', class: 'rounded-full bg-mint px-6 py-3.5 font-semibold text-[#121a1f] shadow-lg shadow-black/40', onclick: stopRest },
+      { type: 'button', class: 'rounded-full bg-mint px-6 py-3.5 font-semibold text-white shadow-lg shadow-text/15', onclick: stopRest },
       'Dinlenme bitti · sıradaki sete',
     ),
   )

@@ -9,7 +9,7 @@ export function planView() {
   return h(
     'div',
     {},
-    h('header', {}, h('h1', { class: 'text-[22px] font-semibold' }, 'Plan')),
+    h('header', {}, h('h1', { class: 'text-[26px] font-extrabold leading-tight' }, 'Plan')),
     templatesSection(),
     alarmsSection(),
     settingsSection(),
@@ -22,7 +22,7 @@ export function planView() {
 
 // --- Programlar ---
 
-const TINTS = ['#2a1f2a', '#221f35', '#2a2620', '#1f2a29']
+const TINTS = ['#ffe3d1', '#f3e4f1', '#fdedc8', '#dcefe9']
 
 function templateTile(t, k) {
   const n = t.exerciseIds.filter((id) => exercise(id)).length
@@ -109,7 +109,7 @@ function toggle(on, onchange, label) {
       class: `relative h-8 w-[52px] shrink-0 rounded-full transition-colors ${on ? 'bg-coral' : 'bg-line'}`,
       onclick: () => onchange(!on),
     },
-    h('span', { class: `absolute top-1 h-6 w-6 rounded-full bg-text transition-all ${on ? 'left-[24px]' : 'left-1'}` }),
+    h('span', { class: `absolute top-1 h-6 w-6 rounded-full bg-white transition-all ${on ? 'left-[24px]' : 'left-1'}` }),
   )
 }
 
@@ -117,7 +117,7 @@ function alarmRow(a) {
   const programs = [['', 'Program yok'], ...state.data.templates.map((t) => [t.id, t.name])]
   return h(
     'div',
-    { class: `space-y-2 rounded-[22px] bg-line/40 p-3 ${a.enabled ? '' : 'opacity-60'}` },
+    { class: `space-y-2 rounded-[18px] bg-ink p-3 ${a.enabled ? '' : 'opacity-60'}` },
     h(
       'div',
       { class: 'flex items-center gap-2' },
@@ -135,7 +135,7 @@ function alarmRow(a) {
       toggle(a.enabled, (on) => updateAlarm(a.id, { enabled: on }), 'Alarm açık'),
       h(
         'button',
-        { type: 'button', 'aria-label': 'Alarmı sil', class: 'flex h-11 w-9 shrink-0 items-center justify-center rounded-full text-[#ffb3be] active:bg-line', onclick: () => removeAlarm(a) },
+        { type: 'button', 'aria-label': 'Alarmı sil', class: 'flex h-11 w-9 shrink-0 items-center justify-center rounded-full text-[#a3202f] active:bg-line', onclick: () => removeAlarm(a) },
         icon('trash', 18),
       ),
     ),
@@ -389,7 +389,7 @@ function settingsSection() {
         { class: 'mt-4 flex items-start gap-3' },
         h('input', {
           type: 'checkbox',
-          class: 'mt-0.5 h-5 w-5 accent-[#ff8a6b]',
+          class: 'mt-0.5 h-5 w-5 accent-coral',
           checked: !!state.data.settings.showRpe,
           onchange: (ev) => saveSettings({ showRpe: ev.target.checked }),
         }),

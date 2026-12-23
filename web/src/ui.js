@@ -10,7 +10,7 @@ export function show(text, ok = true, sticky = false) {
     h(
       'div',
       {
-        class: `pointer-events-auto mx-auto max-w-md rounded-3xl px-5 py-3 text-sm font-medium shadow-lg shadow-black/40 ${ok ? 'bg-text text-ink' : 'bg-[#5c1f2a] text-[#ffd9de]'}`,
+        class: `pointer-events-auto mx-auto max-w-md rounded-3xl px-5 py-3 text-sm font-medium shadow-lg shadow-text/15 ${ok ? 'bg-text text-ink' : 'bg-[#5c1f2a] text-[#ffd9de]'}`,
         onclick: () => el.replaceChildren(),
       },
       text,
@@ -59,10 +59,10 @@ export function openSheet(title, body, onClose = null) {
       h(
         'div',
         { class: 'flex items-center justify-between px-5 pb-2 pt-4' },
-        h('h2', { class: 'text-xl font-semibold' }, title),
+        h('h2', { class: 'text-2xl font-extrabold' }, title),
         h(
           'button',
-          { type: 'button', class: 'flex h-11 w-11 items-center justify-center rounded-full border border-line', onclick: () => closeSheet(), 'aria-label': 'Kapat' },
+          { type: 'button', class: 'flex h-11 w-11 items-center justify-center rounded-2xl bg-line', onclick: () => closeSheet(), 'aria-label': 'Kapat' },
           icon('x', 18),
         ),
       ),
@@ -125,17 +125,17 @@ export const groupDot = (group, size = 8) =>
   h('span', { class: 'inline-block shrink-0 rounded-full', style: `width:${size}px;height:${size}px;background:${groupColor(group).hex}` })
 
 export const card = (props, ...children) =>
-  h('section', { ...props, class: `rounded-[28px] bg-surface p-5 ${props?.class || ''}` }, ...children)
+  h('section', { ...props, class: `rounded-[22px] bg-surface p-4 ${props?.class || ''}` }, ...children)
 
 export const button = (text, onclick, kind = 'primary', extra = '') => {
   const styles = {
     primary: 'bg-coral text-ink font-semibold active:opacity-80',
     secondary: 'bg-line text-text active:opacity-80',
-    outline: 'border border-line text-text active:bg-surface',
-    danger: 'bg-[#3a1d27] text-[#ffb3be] active:opacity-80',
+    outline: 'border-2 border-line text-text active:bg-surface',
+    danger: 'bg-[#ffe0dc] text-[#a3202f] active:opacity-80',
     ghost: 'text-muted active:text-text',
   }
-  return h('button', { type: 'button', class: `rounded-full px-5 py-3 ${styles[kind]} ${extra}`, onclick }, text)
+  return h('button', { type: 'button', class: `rounded-2xl px-5 py-3 ${styles[kind]} ${extra}`, onclick }, text)
 }
 
 export const input = (props) =>
@@ -155,7 +155,7 @@ export const select = (props, options) =>
   )
 
 export const sectionTitle = (text, extra) =>
-  h('div', { class: 'mb-3 mt-8 flex items-center justify-between px-1' }, h('h2', { class: 'text-sm font-medium text-muted' }, text), extra)
+  h('div', { class: 'mb-3 mt-8 flex items-center justify-between px-1' }, h('h2', { class: 'text-[17px] font-extrabold' }, text), extra)
 
 export const empty = (text) => h('p', { class: 'py-6 text-center text-sm text-muted' }, text)
 
@@ -174,6 +174,10 @@ const ICONS = {
   trash: 'M5 7h14M10 11v6M14 11v6M7 7l1 12h8l1-12M9 7V4h6v3',
   note: 'M6 4h9l3 3v13H6zM9 10h6M9 14h6',
   copy: 'M9 9h10v10H9zM5 15V5h10',
+  list: 'M4 6.5l1.5 1.5L8 5M4 16.5l1.5 1.5L8 15M12 7h8M12 17h8',
+  calendar: 'M7 5h10a3 3 0 013 3v9a3 3 0 01-3 3H7a3 3 0 01-3-3V8a3 3 0 013-3zM4 10.5h16M8.5 3v4M15.5 3v4',
+  trend: 'M4 18l5-6 4 3 7-9M15 6h5v5',
+  dumbbell: 'M3 12h18M6.5 7v10M17.5 7v10',
   bell: 'M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20.5a2 2 0 004 0',
 }
 export const icon = (name, size = 20, color = 'currentColor', width = 2) =>
@@ -187,7 +191,7 @@ export const icon = (name, size = 20, color = 'currentColor', width = 2) =>
 export const roundBtn = (name, onclick, label, extra = '') =>
   h(
     'button',
-    { type: 'button', class: `flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-text active:bg-surface ${extra}`, onclick, 'aria-label': label },
+    { type: 'button', class: `flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-line text-text active:opacity-80 ${extra}`, onclick, 'aria-label': label },
     icon(name, 18),
   )
 
@@ -202,7 +206,7 @@ export function stars(value, onchange, size = 22) {
         const star = svg(
           'svg',
           { width: size, height: size, viewBox: '0 0 24 24', 'aria-hidden': 'true' },
-          svg('path', { d: STAR, fill: n <= v ? '#ffc15e' : 'none', stroke: n <= v ? '#ffc15e' : '#5b5378', 'stroke-width': 1.6, 'stroke-linejoin': 'round' }),
+          svg('path', { d: STAR, fill: n <= v ? '#e39a1b' : 'none', stroke: n <= v ? '#e39a1b' : '#c9a595', 'stroke-width': 1.6, 'stroke-linejoin': 'round' }),
         )
         if (!onchange) return star
         return h(

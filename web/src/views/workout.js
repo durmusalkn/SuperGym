@@ -1,11 +1,10 @@
-// Antrenman ekranı (Ritim): seçili hareketin setleri bir halkanın dilimleri, diğer
-// hareketler altta yörüngedeki daireler.
+// Antrenman ekranı: günün hareketleri alt alta kartlar. Açık olan kartta setler satır
+// satır; sıradaki set kilo/tekrar düğmeleriyle girilir.
 import { h, today, addDays, longDate, shortDate, relativeDay, isValidDate, num, parseNum, hoursMinutes, clock, WEEKDAYS, parseDate } from '../util.js'
 import { state, exercise, workoutFor, saveWorkout, lastBefore, records, volume, workSets, suggestion, workoutMinutes } from '../state.js'
 import { ask, go, render, show, button, icon, roundBtn } from '../ui.js'
 import { pickExercise, editTemplate, editExercise } from '../sheets.js'
 import { startRest } from '../timer.js'
-import { segmentRing, progressRing } from '../rings.js'
 
 // Her gün için seçili hareketin sırası.
 const activeByDate = {}
@@ -16,14 +15,15 @@ const round2 = (v) => Math.round(v * 100) / 100
 
 export function setsSummary(sets, cardio) {
   if (cardio) return sets.map((s) => [s.minutes ? `${num(s.minutes)} dk` : '', s.km ? `${num(s.km)} km` : ''].filter(Boolean).join(' ')).join(' · ')
-  // Aynı setler art arda ise "3×60 kg × 12" gibi kısalt.
+  // Aynı kilodaki ardışık setler birleşir: "60 kg × 12, 11, 10".
   const parts = []
   for (const s of sets) {
     const last = parts[parts.length - 1]
-    if (last && last.reps === s.reps && last.weight === s.weight && last.rpe === s.rpe) last.n++
-    else parts.push({ ...s, n: 1 })
+    const reps = `${s.reps || 0}${s.rpe ? ` @${num(s.rpe)}` : ''}`
+    if (last && last.weight === s.weight) last.reps.push(reps)
+    else parts.push({ weight: s.weight, reps: [reps] })
   }
-  return parts.map((p) => `${p.n > 1 ? `${p.n}×` : ''}${p.weight ? `${num(p.weight)} kg × ` : ''}${p.reps || 0}${p.rpe ? ` @${num(p.rpe)}` : ''}`).join(' · ')
+  return parts.map((p) => `${p.weight ? `${num(p.weight)} kg × ` : ''}${p.reps.join(', ')}`).join(' · ')
 }
 
 function summaryText(w) {
@@ -35,27 +35,19 @@ function summaryText(w) {
   else if (w.start) parts.push(`başlangıç ${clock(w.start)}`)
   const vol = w.items.reduce((n, it) => n + volume(it.sets), 0)
   if (vol) parts.push(`${num(Math.round(vol))} kg`)
-  parts.push(`${w.items.length} hareket · ${sets} set`)
+  parts.push(`${sets} set`)
   return parts.join(' · ')
 }
 
-// Hedef set sayısı: geçen seferki kadar (en az 3; kardiyoda 1), yapılan aşılınca bir fazlası.
-function target(date, it) {
+// Planlanan set sayısı: geçen seferki kadar (geçmiş yoksa 3; kardiyoda 1).
+function planned(date, it) {
   const ex = exercise(it.exerciseId)
-  const done = workSets(it.sets).length
-  const last = lastBefore(ex.id, date)
-  return Math.max(done + 1, last?.sets.length || (ex.kind === 'cardio' ? 1 : 3))
+  return lastBefore(ex.id, date)?.sets.length || (ex.kind === 'cardio' ? 1 : 3)
 }
 
-// Yörüngedeki kısaltma: iki kelimenin baş harfleri; tek kelimede ilk iki harf ("Sq").
-const initials = (name) => {
-  const words = name.split(/\s+/).filter(Boolean)
-  if (words.length === 1) return words[0].slice(0, 2).replace(/^./, (c) => c.toLocaleUpperCase('tr'))
-  return words
-    .slice(0, 2)
-    .map((p) => p[0].toLocaleUpperCase('tr'))
-    .join('')
-}
+// Hedef: planlanan set sayısı; yapılan aşılınca bir fazlası.
+const target = (date, it) => Math.max(workSets(it.sets).length + 1, planned(date, it))
+const finished = (date, it) => workSets(it.sets).length >= planned(date, it)
 
 // Süperset grubu: birbirine bağlı ardışık hareketler.
 function groupStart(items, i) {
@@ -90,8 +82,8 @@ export function workoutView(arg) {
     h(
       'button',
       { type: 'button', class: 'min-w-0 text-left', onclick: () => go(`#/takvim/${date.slice(0, 7)}`) },
-      h('p', { class: 'text-[22px] font-semibold leading-tight' }, rel || WEEKDAYS[parseDate(date).getDay()]),
-      h('p', { id: 'day-summary', class: 'mt-0.5 truncate text-[13px] text-muted' }, summary || longDate(date)),
+      h('p', { class: 'text-[26px] font-extrabold leading-tight' }, rel || WEEKDAYS[parseDate(date).getDay()]),
+      h('p', { id: 'day-summary', class: 'mt-0.5 truncate text-sm text-muted' }, summary || longDate(date)),
     ),
     h(
       'div',
@@ -109,14 +101,47 @@ export function workoutView(arg) {
   const i = activeIndex(date, w)
   return h(
     'div',
-    { class: 'flex flex-col items-center' },
-    h('div', { class: 'w-full' }, header, backToToday),
-    focus(date, i),
-    orbit(date, i),
-    setList(date, i),
-    itemActions(date, i),
+    {},
+    header,
+    backToToday,
+    dayProgress(date, w),
+    h('div', { class: 'mt-4', 'aria-label': 'Hareketler', role: 'list' }, w.items.map((it, k) => itemCard(date, k, k === i))),
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-[22px] border-2 border-dashed border-zinc-700 font-bold text-muted active:bg-line',
+        onclick: () => pickExercise((e) => addExercise(date, e.id), new Set(w.items.map((it) => it.exerciseId))),
+      },
+      icon('plus', 20),
+      'Hareket ekle',
+    ),
     dayFooter(date, w),
   )
+}
+
+// Günün ilerlemesi: planlanan setlerin ne kadarı yapıldı.
+function dayProgress(date, w) {
+  const all = w.items.reduce((n, it) => n + planned(date, it), 0)
+  const done = w.items.reduce((n, it) => n + Math.min(workSets(it.sets).length, planned(date, it)), 0)
+  const count = w.items.filter((it) => finished(date, it)).length
+  return h(
+    'div',
+    { class: 'mt-4' },
+    h('p', { class: 'mb-1.5 text-sm font-bold' }, count === w.items.length ? 'Bütün hareketler bitti' : `${w.items.length} hareketten ${count} tanesi bitti`),
+    h('div', { class: 'h-2.5 overflow-hidden rounded-full bg-line', 'aria-hidden': 'true' }, h('div', { class: 'h-full rounded-full bg-coral', style: `width:${all ? (done / all) * 100 : 0}%` })),
+  )
+}
+
+// Hareket açılınca ya da set eklenince açık kart görünür yere kayar.
+function showActive() {
+  document.getElementById('active-item')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+}
+
+function openItem(date, k) {
+  activeByDate[date] = k
+  render()
+  showActive()
 }
 
 // Bugün için kurulmuş alarmın programı (varsa).
@@ -130,101 +155,130 @@ function alarmProgram(date) {
 function emptyDay(date, w) {
   const templates = state.data.templates.filter((t) => t.exerciseIds.length)
   const planned = alarmProgram(date)
+  const names = (t) => t.exerciseIds.map((id) => exercise(id)?.name).filter(Boolean).join(', ')
   return h(
     'div',
-    { class: 'flex flex-col items-center' },
-    h(
-      'div',
-      { class: 'relative mt-8 flex h-[260px] w-[260px] items-center justify-center' },
-      h('div', { class: 'absolute inset-0' }, segmentRing(260, 14, [{ color: '#2e2942' }])),
-      h(
-        'button',
-        {
-          type: 'button',
-          class: 'relative flex flex-col items-center gap-2 rounded-full p-6',
-          onclick: () => pickExercise((e) => addExercise(date, e.id), new Set()),
-        },
-        h('span', { class: 'flex h-16 w-16 items-center justify-center rounded-full bg-coral text-ink' }, icon('plus', 28, '#15121f', 2.6)),
-        h('span', { class: 'text-lg font-medium' }, 'Hareket ekle'),
-      ),
-    ),
-    h('p', { class: 'mt-4 text-sm text-muted' }, date === today() ? 'Bugün henüz kayıt yok.' : 'Bu gün için kayıt yok.'),
+    { class: 'mt-6' },
     planned
       ? h(
           'button',
-          {
-            type: 'button',
-            class: 'mt-6 flex w-full items-center gap-3 rounded-[24px] bg-[#2a1f2a] px-5 py-4 text-left active:opacity-80',
-            onclick: () => applyTemplate(date, planned),
-          },
-          h('span', { class: 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-coral text-ink' }, icon('bell', 20, '#15121f')),
+          { type: 'button', class: 'mb-6 flex w-full items-center gap-3 rounded-[26px] bg-coral p-5 text-left text-white active:opacity-90', onclick: () => applyTemplate(date, planned) },
           h(
             'span',
             { class: 'min-w-0 flex-1' },
-            h('span', { class: 'block text-xs text-muted' }, 'Bugünün programı'),
-            h('span', { class: 'block truncate text-lg font-semibold' }, planned.name),
-            h('span', { class: 'block truncate text-xs text-muted' }, planned.exerciseIds.map((id) => exercise(id)?.name).filter(Boolean).join(' · ')),
+            h('span', { class: 'block text-sm font-bold' }, 'Bugünün programı'),
+            h('span', { class: 'block truncate text-[28px] font-extrabold leading-tight' }, planned.name),
+            h('span', { class: 'mt-1 block text-sm' }, names(planned)),
           ),
-          icon('right', 18),
+          icon('right', 24),
         )
       : null,
+    h('h1', { class: 'px-1 text-[17px] font-extrabold' }, date === today() ? 'Ne çalışıyorsun?' : 'Bu gün için kayıt yok'),
     templates.length
       ? h(
           'div',
-          { class: 'mt-6 w-full' },
-          h('p', { class: 'mb-3 text-center text-sm text-muted' }, 'Programdan başla'),
-          h(
-            'div',
-            { class: 'grid grid-cols-3 gap-2' },
-            templates.map((t) =>
+          { class: 'mt-3 space-y-2' },
+          templates
+            .filter((t) => t !== planned)
+            .map((t) =>
               h(
                 'button',
-                { type: 'button', class: 'flex h-[74px] flex-col items-center justify-center gap-0.5 rounded-[22px] bg-surface active:bg-line', onclick: () => applyTemplate(date, t) },
-                h('span', { class: 'max-w-full truncate px-2 font-semibold' }, t.name),
-                h('span', { class: 'text-xs text-muted' }, `${t.exerciseIds.length} hareket`),
+                { type: 'button', class: 'flex w-full items-center gap-3 rounded-[22px] bg-surface p-4 text-left active:bg-line', onclick: () => applyTemplate(date, t) },
+                h('span', { class: 'min-w-0 flex-1' }, h('span', { class: 'block truncate font-extrabold' }, t.name), h('span', { class: 'block truncate text-sm text-muted' }, `${t.exerciseIds.length} hareket: ${names(t)}`)),
+                icon('right', 18),
               ),
             ),
-          ),
         )
       : null,
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-[22px] border-2 border-dashed border-zinc-700 font-bold text-muted active:bg-line',
+        onclick: () => pickExercise((e) => addExercise(date, e.id), new Set()),
+      },
+      icon('plus', 20),
+      'Hareketleri tek tek seç',
+    ),
     w.note ? dayFooter(date, w) : null,
   )
 }
 
-// Seçili hareket: set halkası, bilgiler, kilo/tekrar ve "seti tamamla".
-function focus(date, i) {
+// Geri alınan setin değerleri: yanlışlıkla geri alınırsa aynı değerlerle yeniden girilebilsin.
+let undone = null
+
+// Hareket kartı. Kapalıyken özet; açıkken setler ve işlemler.
+function itemCard(date, i, open) {
   const w = workoutFor(date)
   const it = w.items[i]
   const ex = exercise(it.exerciseId)
   const cardio = ex.kind === 'cardio'
   const last = lastBefore(ex.id, date)
+  const done = workSets(it.sets).length
+  const complete = finished(date, it)
+  const linked = i > 0 && w.items[i - 1].linkNext
+
+  const badge = complete
+    ? h('span', { class: 'flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-coral text-white', role: 'img', 'aria-label': 'Bitti' }, icon('check', 20, 'currentColor', 2.6))
+    : h('span', { class: `flex h-10 shrink-0 items-center justify-center rounded-[14px] px-2.5 text-sm font-extrabold ${open ? 'bg-surface' : 'bg-line'}` }, `${done}/${planned(date, it)}`)
+  const detail = open || !it.sets.length ? (last ? `Geçen sefer ${setsSummary(last.sets, cardio)}` : 'İlk kez yapılıyor') : setsSummary(it.sets, cardio)
+
+  return h(
+    'section',
+    { role: 'listitem', 'aria-label': ex.name, id: open ? 'active-item' : null, class: linked ? '' : 'mt-2.5' },
+    linked ? h('p', { class: 'flex items-center justify-center gap-1.5 py-1 text-xs font-bold text-lav' }, icon('link', 14), 'Süperset, dinlenmeden devam') : null,
+    h(
+      'div',
+      { class: `rounded-[22px] ${open ? 'bg-line p-3.5' : 'bg-surface'}` },
+      h(
+        'button',
+        {
+          type: 'button',
+          'aria-expanded': open ? 'true' : 'false',
+          class: `flex w-full items-center gap-3 rounded-[22px] text-left ${open ? '' : 'p-3.5 active:bg-line'}`,
+          onclick: () => !open && openItem(date, i),
+        },
+        h('span', { class: 'min-w-0 flex-1' }, h('span', { class: `block font-extrabold leading-snug ${open ? 'text-xl' : 'truncate'}` }, ex.name), h('span', { class: `block text-sm text-muted ${open ? '' : 'truncate'}` }, detail)),
+        badge,
+      ),
+      open ? [hints(date, it, ex), setRows(date, i), nextSet(date, i), itemActions(date, i)] : null,
+    ),
+  )
+}
+
+// Öneri ya da rekor, hareketin kalıcı notu.
+function hints(date, it, ex) {
+  const tip = suggestion(ex, date)
   const rec = records(ex.id, date)
+  const text = tip && !workSets(it.sets).length ? tip.text : ex.kind !== 'cardio' && rec.weight ? `Rekor ${num(rec.weight)} kg, ${shortDate(rec.weightDate)}` : ''
+  return [
+    text ? h('p', { class: `mt-1 text-sm ${tip?.increase && !workSets(it.sets).length ? 'font-bold text-coral' : 'text-muted'}` }, text) : null,
+    ex.note
+      ? h('button', { type: 'button', class: 'mt-2 flex w-full items-start gap-2 rounded-[14px] bg-surface px-3 py-2 text-left text-sm text-lav', onclick: () => editExercise(ex) }, h('span', { class: 'mt-0.5 shrink-0' }, icon('note', 16)), h('span', { class: 'min-w-0 break-words' }, ex.note))
+      : null,
+  ]
+}
+
+// Sıradaki set: kilo ve tekrar düğmelerle ya da yazarak girilir.
+function nextSet(date, i) {
+  const it = workoutFor(date).items[i]
+  const ex = exercise(it.exerciseId)
+  const cardio = ex.kind === 'cardio'
+  const last = lastBefore(ex.id, date)
   const tip = suggestion(ex, date)
   const work = workSets(it.sets)
-  const warm = it.sets.length - work.length
-  const goal = target(date, it)
   const rpeOn = !cardio && state.data.settings.showRpe
+  const back = undone?.date === date && undone.exerciseId === ex.id ? undone.set : null
 
-  // Kutular: bu hareketin son setiyle, yoksa öneriyle ya da geçen seferin ilk setiyle dolu gelir.
-  const prev = (!work.length && tip ? { weight: tip.weight, reps: tip.reps } : it.sets[it.sets.length - 1]) || last?.sets[0] || {}
-  let warmup = false
+  // Kutular: geri alınan setle, bu hareketin son setiyle, öneriyle ya da geçen seferin ilk setiyle dolu gelir.
+  const prev = back || (!work.length && tip ? { weight: tip.weight, reps: tip.reps } : it.sets[it.sets.length - 1]) || last?.sets[0] || {}
+  let warmup = !!back?.warmup
 
-  const big = h('span', { class: 'text-[76px] font-semibold leading-none tracking-tight tabular-nums' })
-  const unit = h('span', { class: 'text-lg text-muted' })
-  const setLabel = h('span', { class: 'text-[13px] tracking-wide text-muted' })
-  const refresh = () => {
-    const a = A.get()
-    const b = B.get()
-    big.textContent = num(a) || '0'
-    unit.textContent = cardio ? `dk · ${num(b)} km` : `kg × ${b || 0} tekrar`
-    setLabel.textContent = warmup ? 'Isınma seti' : `Set ${work.length + 1} / ${goal}`
-    warmBtn.className = `rounded-full px-4 py-2 text-sm ${warmup ? 'bg-mint/15 text-mint ring-1 ring-mint/60' : 'text-muted ring-1 ring-line'}`
-  }
-  const A = cardio
-    ? stepper(prev.minutes, 1, 'dk', 'Süre', refresh)
-    : stepper(prev.weight, ex.increment || 2.5, 'kg', 'Kilo', refresh)
-  const B = cardio ? stepper(prev.km, 0.5, 'km', 'Mesafe', refresh) : stepper(prev.reps, 1, '', 'Tekrar', refresh, true)
-  const R = rpeOn ? stepper(0, 0.5, '', 'Zorluk (RPE)', refresh, false, 'RPE') : null
+  const A = cardio ? stepper(prev.minutes, 1, 'dk', 'Süre') : stepper(prev.weight, ex.increment || 2.5, 'kg', 'Kilo')
+  const B = cardio ? stepper(prev.km, 0.5, 'km', 'Mesafe') : stepper(prev.reps, 1, 'tekrar', 'Tekrar', true)
+  const R = rpeOn ? stepper(back?.rpe || 0, 0.5, 'RPE', 'Zorluk (RPE)') : null
+
+  const doneText = h('span', {})
   const warmBtn = h(
     'button',
     {
@@ -234,160 +288,69 @@ function focus(date, i) {
         refresh()
       },
     },
-    'Isınma seti',
+    'Isınma',
   )
-
-  // Halka: dilimler hedef set sayısı; yapılanlar dolu, sıradaki nabız gibi atar. İç ince
-  // halka ısınma setleri.
-  const segments = Array.from({ length: goal }, (_, k) =>
-    k < work.length ? { color: '#ff8a6b' } : k === work.length ? { color: '#ff8a6b', opacity: 0.35, cls: 'nabiz' } : { color: '#2e2942' },
-  )
-  const ring = h(
-    'div',
-    { class: 'relative mt-5 h-[270px] w-[270px]' },
-    h('div', { class: 'absolute inset-0' }, segmentRing(270, 14, segments, `${goal} setten ${work.length} tanesi tamam`)),
-    warm ? h('div', { class: 'absolute inset-[22px]' }, segmentRing(226, 4, Array.from({ length: warm }, () => ({ color: '#74e3c8' })))) : null,
-    h('div', { class: 'absolute inset-0 flex flex-col items-center justify-center' }, setLabel, big, unit),
-  )
-
-  const info = []
-  if (last) info.push(`Geçen sefer ${setsSummary(last.sets, cardio)}`)
-  else info.push('İlk kez yapılıyor')
-  if (warm) info.push('ince halka: ısınma')
-
-  let pill = null
-  if (tip && !work.length) {
-    pill = h('p', { class: `mt-3 rounded-full px-4 py-2 text-sm font-medium ${tip.increase ? 'bg-[#2a1f2a] text-coral' : 'bg-surface text-zinc-300'}` }, tip.text)
-  } else if (!cardio && rec.weight) {
-    pill = h('p', { class: 'mt-3 rounded-full bg-surface px-4 py-2 text-sm text-zinc-300' }, `Rekor ${num(rec.weight)} kg · ${shortDate(rec.weightDate)}`)
+  const refresh = () => {
+    doneText.textContent = warmup ? 'Isınmayı tamamla' : `${work.length + 1}. seti tamamla`
+    warmBtn.setAttribute('aria-pressed', warmup ? 'true' : 'false')
+    warmBtn.className = `h-14 shrink-0 rounded-[18px] px-4 text-sm font-bold ${warmup ? 'bg-mint text-white' : 'bg-surface text-muted'}`
   }
-
-  const view = h(
-    'section',
-    { class: 'flex w-full flex-col items-center', 'aria-label': ex.name },
-    ring,
-    h('h1', { class: 'mt-4 text-center text-[30px] font-semibold leading-tight tracking-tight' }, ex.name),
-    h('p', { class: 'mt-1 text-center text-sm text-muted' }, info.join(' · ')),
-    pill,
-    ex.note
-      ? h(
-          'button',
-          { type: 'button', class: 'mt-2 flex max-w-full items-center gap-2 rounded-full bg-lav/10 px-4 py-2 text-left text-sm text-lav', onclick: () => editExercise(ex) },
-          icon('note', 16),
-          h('span', { class: 'truncate' }, ex.note),
-        )
-      : null,
-    h('div', { class: 'mt-5 flex flex-wrap justify-center gap-3' }, A.el, B.el, R?.el),
-    h('div', { class: 'mt-3' }, cardio ? null : warmBtn),
-    h(
-      'button',
-      {
-        type: 'button',
-        'aria-label': 'Seti tamamla',
-        class: 'mt-5 flex h-[84px] w-[84px] items-center justify-center rounded-full bg-coral shadow-[0_0_0_10px_rgba(255,138,107,0.14)] active:scale-95',
-        onclick: () => {
-          const set = cardio ? { minutes: A.get(), km: B.get() } : { weight: A.get(), reps: Math.round(B.get()) }
-          if (warmup) set.warmup = true
-          if (R?.get()) set.rpe = Math.min(10, Math.max(1, Math.round(R.get() * 2) / 2))
-          addSet(date, i, set)
-        },
-      },
-      icon('check', 34, '#15121f', 2.6),
-    ),
-    h('p', { class: 'mt-2 text-sm text-muted' }, 'Seti tamamla'),
-  )
   refresh()
-  return view
+
+  return h(
+    'div',
+    { class: 'mt-3' },
+    h('div', { class: 'grid grid-cols-2 gap-2' }, A.el, B.el, R ? h('div', { class: 'col-span-2' }, R.el) : null),
+    h(
+      'div',
+      { class: 'mt-2 flex gap-2' },
+      cardio ? null : warmBtn,
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'flex h-14 flex-1 items-center justify-center gap-2 rounded-[18px] bg-coral font-extrabold text-white active:opacity-85',
+          onclick: () => {
+            const set = cardio ? { minutes: A.get(), km: B.get() } : { weight: A.get(), reps: Math.round(B.get()) }
+            if (warmup) set.warmup = true
+            if (R?.get()) set.rpe = Math.min(10, Math.max(1, Math.round(R.get() * 2) / 2))
+            addSet(date, i, set)
+          },
+        },
+        icon('check', 20, 'currentColor', 2.6),
+        doneText,
+      ),
+    ),
+  )
 }
 
-// − değer + düğmeli hap. Değer elle de yazılabilir.
-function stepper(value, step, unitText, label, onChange, integer = false, placeholder = '') {
+// − değer + kutusu. Değer elle de yazılabilir.
+function stepper(value, step, unitText, label, integer = false) {
   const inp = h('input', {
     inputmode: integer ? 'numeric' : 'decimal',
     value: field(value),
-    placeholder,
+    placeholder: '0',
     'aria-label': label,
-    class: `bg-transparent text-center text-[17px] font-semibold outline-none placeholder:text-muted ${unitText ? 'w-14' : 'w-12'}`,
+    class: 'w-full bg-transparent text-center text-[22px] font-extrabold leading-tight tabular-nums outline-none placeholder:text-zinc-600',
   })
   const get = () => parseNum(inp.value)
-  const set = (v) => {
-    v = Math.max(0, integer ? Math.round(v) : round2(v))
-    inp.value = field(v)
-    onChange()
-  }
-  inp.oninput = onChange
+  const set = (v) => (inp.value = field(Math.max(0, integer ? Math.round(v) : round2(v))))
   inp.onchange = () => set(get())
   const btn = (text, d, aria) =>
-    h(
-      'button',
-      { type: 'button', 'aria-label': aria, class: 'h-10 w-10 shrink-0 rounded-full bg-line text-xl active:opacity-70', onclick: () => set(get() + d) },
-      text,
-    )
+    h('button', { type: 'button', 'aria-label': aria, class: 'h-14 w-11 shrink-0 rounded-[14px] text-2xl font-bold text-coral active:bg-line', onclick: () => set(get() + d) }, text)
   const el = h(
     'div',
-    { class: 'flex h-[52px] items-center gap-1 rounded-full bg-surface px-1.5' },
+    { class: 'flex items-center rounded-[18px] bg-surface focus-within:ring-2 focus-within:ring-coral' },
     btn('−', -step, `${label} azalt`),
-    h('label', { class: 'flex items-baseline' }, inp, unitText ? h('span', { class: 'text-sm text-muted' }, unitText) : null),
+    h('label', { class: 'flex min-w-0 flex-1 flex-col items-center py-1.5' }, inp, h('span', { class: 'text-xs leading-none text-muted' }, unitText)),
     btn('+', step, `${label} artır`),
   )
   return { el, get }
 }
 
-// Yörünge: günün hareketleri. Süpersetler kesikli bir çerçevede; halka o hareketin set ilerlemesi.
-function orbit(date, active) {
-  const w = workoutFor(date)
-  const nodes = []
-  for (let i = 0; i < w.items.length; ) {
-    const end = groupEnd(w.items, i)
-    const members = []
-    for (let k = i; k <= end; k++) {
-      if (k > i) members.push(h('span', { class: 'h-0.5 w-2.5 shrink-0 bg-zinc-600' }))
-      members.push(orbitNode(date, k, active))
-    }
-    nodes.push(end > i ? h('div', { class: 'flex shrink-0 items-center rounded-full border border-dashed border-zinc-600 p-1' }, members) : members)
-    i = end + 1
-  }
-  nodes.push(
-    h(
-      'button',
-      {
-        type: 'button',
-        'aria-label': 'Hareket ekle',
-        class: 'flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-dashed border-zinc-600 text-muted',
-        onclick: () => pickExercise((e) => addExercise(date, e.id), new Set(w.items.map((it) => it.exerciseId))),
-      },
-      icon('plus', 20),
-    ),
-  )
-  return h('nav', { 'aria-label': 'Hareketler', class: 'no-scrollbar -mx-5 mt-7 flex max-w-[100vw] items-center gap-2.5 overflow-x-auto px-5 py-1' }, nodes)
-}
-
-function orbitNode(date, k, active) {
-  const it = workoutFor(date).items[k]
-  const ex = exercise(it.exerciseId)
-  const ratio = workSets(it.sets).length / target(date, it)
-  const on = k === active
-  return h(
-    'button',
-    {
-      type: 'button',
-      'aria-label': ex.name,
-      'aria-current': on ? 'true' : null,
-      class: 'relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full',
-      onclick: () => {
-        activeByDate[date] = k
-        render()
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-      },
-    },
-    h('span', { class: 'absolute inset-0' }, progressRing(48, 3, on ? 1 : ratio, on ? '#ff8a6b' : '#d9d4e6', on ? '#ff8a6b' : '#2e2942')),
-    h('span', { class: `relative text-[13px] ${on ? 'font-semibold text-text' : 'text-muted'}` }, initials(ex.name)),
-  )
-}
-
-// Seçili hareketin girilmiş setleri: kutular doğrudan düzenlenebilir; numaraya dokununca
-// ısınma seti olur ya da geri döner.
-function setList(date, i) {
+// Girilen setler: kutular doğrudan düzenlenebilir; numaraya dokununca ısınma seti olur ya
+// da geri döner; tike dokununca set geri alınır.
+function setRows(date, i) {
   const it = workoutFor(date).items[i]
   if (!it.sets.length) return null
   const ex = exercise(it.exerciseId)
@@ -405,44 +368,53 @@ function setList(date, i) {
     })
   }
 
-  const box = 'w-full min-w-0 rounded-xl bg-line/60 px-2 py-2 text-center text-base outline-none focus:ring-2 focus:ring-coral'
+  const cols = rpeOn ? 'grid-cols-[2.5rem_1fr_1fr_3.25rem_2.5rem]' : 'grid-cols-[2.5rem_1fr_1fr_2.5rem]'
   let workNo = 0
-  const rows = it.sets.map((s, j) => {
-    const no = s.warmup ? 'I' : ++workNo
-    return h(
-      'div',
-      { class: `grid items-center gap-2 rounded-2xl bg-surface p-2 ${rpeOn ? 'grid-cols-[2.5rem_1fr_1fr_3.25rem_2.5rem]' : 'grid-cols-[2.5rem_1fr_1fr_2.5rem]'}` },
-      h(
-        'button',
-        {
-          type: 'button',
-          'aria-label': 'Isınma seti yap/geri al',
-          class: `relative h-10 w-10 rounded-full text-sm font-semibold ${s.warmup ? 'bg-mint/15 text-mint' : 'bg-line text-text'}`,
-          onclick: () => toggleWarmup(date, i, j),
-        },
-        no,
-        j === prIndex ? h('span', { class: 'absolute -right-1 -top-1 rounded-full bg-coral px-1 text-[9px] font-bold text-ink' }, 'PR') : null,
-      ),
-      cellInput(box, s[keyA], 'decimal', cardio ? 'dk' : 'kg', (v) => editSet(date, i, j, keyA, v)),
-      cellInput(box, s[keyB], cardio ? 'decimal' : 'numeric', cardio ? 'km' : 'tekrar', (v) => editSet(date, i, j, keyB, v)),
-      rpeOn ? cellInput(box, s.rpe, 'decimal', 'RPE', (v) => editSet(date, i, j, 'rpe', v)) : null,
-      h(
-        'button',
-        { type: 'button', 'aria-label': 'Seti sil', class: 'flex h-10 w-10 items-center justify-center rounded-full text-muted active:bg-line', onclick: () => removeSet(date, i, j) },
-        icon('x', 16),
-      ),
-    )
-  })
   return h(
-    'section',
-    { class: 'mt-7 w-full', 'aria-label': 'Girilen setler' },
-    h('h2', { class: 'mb-2 px-1 text-sm font-medium text-muted' }, `${ex.name} · setler`),
-    h('div', { class: 'space-y-2' }, rows),
+    'div',
+    { class: 'mt-3 space-y-2', role: 'group', 'aria-label': 'Girilen setler' },
+    it.sets.map((s, j) =>
+      h(
+        'div',
+        { class: `grid items-center gap-2 ${cols}` },
+        h(
+          'button',
+          {
+            type: 'button',
+            'aria-label': s.warmup ? 'Isınma seti, asıl sete çevir' : `${++workNo}. set, ısınmaya çevir`,
+            class: `relative h-11 rounded-[14px] font-extrabold ${s.warmup ? 'bg-mint/15 text-mint' : 'active:bg-surface'}`,
+            onclick: () => toggleWarmup(date, i, j),
+          },
+          s.warmup ? 'I' : workNo,
+          j === prIndex ? h('span', { class: 'absolute -right-1 -top-1 rounded-md bg-sun px-1 text-[10px] font-extrabold text-white' }, 'PR') : null,
+        ),
+        cellInput(s[keyA], 'decimal', cardio ? 'dk' : 'kg', (v) => editSet(date, i, j, keyA, v)),
+        cellInput(s[keyB], cardio ? 'decimal' : 'numeric', cardio ? 'km' : 'tekrar', (v) => editSet(date, i, j, keyB, v), !rpeOn),
+        rpeOn ? cellInput(s.rpe, 'decimal', 'RPE', (v) => editSet(date, i, j, 'rpe', v), false) : null,
+        h(
+          'button',
+          { type: 'button', 'aria-label': 'Seti geri al', class: 'flex h-11 items-center justify-center rounded-[14px] bg-coral text-white active:opacity-80', onclick: () => removeSet(date, i, j) },
+          icon('check', 20, 'currentColor', 2.6),
+        ),
+      ),
+    ),
   )
 }
 
-function cellInput(cls, value, mode, label, onchange) {
-  return h('input', { inputmode: mode, value: field(value), 'aria-label': label, placeholder: label, class: `${cls} placeholder:text-zinc-600`, onchange: (ev) => onchange(ev.target.value) })
+// Birim kutunun içinde yazar; değer ve birim birlikte ortalanır.
+function cellInput(value, mode, label, onchange, unit = true) {
+  const size = (v) => `width:${Math.max(2, v.length + 0.5)}ch`
+  const inp = h('input', {
+    inputmode: mode,
+    value: field(value),
+    'aria-label': label,
+    placeholder: unit ? '0' : label,
+    class: `bg-transparent py-2 text-base font-bold tabular-nums outline-none placeholder:text-zinc-600 ${unit ? 'text-right' : 'w-full text-center'}`,
+    style: unit ? size(field(value)) : null,
+    oninput: (ev) => unit && (ev.target.style = size(ev.target.value)),
+    onchange: (ev) => onchange(ev.target.value),
+  })
+  return h('label', { class: 'flex h-11 min-w-0 items-center justify-center gap-1 rounded-[14px] bg-surface focus-within:ring-2 focus-within:ring-coral' }, inp, unit ? h('span', { class: 'text-sm text-muted' }, label) : null)
 }
 
 // Seçili hareket için: sıra, süperset, not, çıkar.
@@ -451,17 +423,17 @@ function itemActions(date, i) {
   const it = w.items[i]
   const ex = exercise(it.exerciseId)
   const chip = (content, onclick, label, extra = '') =>
-    h('button', { type: 'button', 'aria-label': label, class: `flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm ring-1 ring-line active:bg-surface ${extra}`, onclick }, content)
+    h('button', { type: 'button', 'aria-label': label, class: `flex h-10 items-center gap-1.5 rounded-[14px] px-2.5 text-sm font-bold active:bg-surface ${extra || 'text-muted'}`, onclick }, content)
   return h(
     'div',
-    { class: 'mt-4 flex w-full flex-wrap justify-center gap-2' },
+    { class: '-mx-1 mt-2 flex flex-wrap' },
     i > 0 ? chip(icon('up', 16), () => moveItem(date, i, -1), 'Yukarı taşı') : null,
     i < w.items.length - 1 ? chip(icon('down', 16), () => moveItem(date, i, 1), 'Aşağı taşı') : null,
     i < w.items.length - 1
-      ? chip([icon('link', 16), it.linkNext ? 'Süperset · ayır' : 'Sonrakiyle süperset'], () => toggleLink(date, i), 'Süperset', it.linkNext ? 'bg-lav/15 text-lav ring-lav/50' : '')
+      ? chip([icon('link', 16), it.linkNext ? 'Ayır' : 'Süperset'], () => toggleLink(date, i), 'Süperset', it.linkNext ? 'bg-lav/15 text-lav' : '')
       : null,
     chip([icon('note', 16), ex.note ? 'Not' : 'Not ekle'], () => editExercise(ex), 'Hareket notu'),
-    chip([icon('trash', 16), 'Çıkar'], () => removeItem(date, i), 'Hareketi çıkar', 'text-[#ffb3be]'),
+    chip([icon('trash', 16), 'Çıkar'], () => removeItem(date, i), 'Hareketi çıkar', 'text-[#a3202f]'),
   )
 }
 
@@ -479,7 +451,7 @@ function dayFooter(date, w) {
   note.value = w.note || ''
   return h(
     'div',
-    { class: 'mt-8 w-full space-y-3' },
+    { class: 'mt-5 space-y-3' },
     note,
     w.items.length
       ? h('div', { class: 'text-center' }, button('Bu antrenmanı program olarak kaydet', () => editTemplate(null, w.items.map((it) => it.exerciseId)), 'ghost', 'py-1 text-sm'))
@@ -497,9 +469,7 @@ function addExercise(date, exId) {
     i = w.items.length - 1
     saveWorkout(w)
   }
-  activeByDate[date] = i
-  render()
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  openItem(date, i)
 }
 
 export function applyTemplate(date, t) {
@@ -541,12 +511,11 @@ function addSet(date, i, set) {
   if (inSuperset) next = i + 1
   else {
     const start = groupStart(items, i)
-    if (workSets(items[start].sets).length < target(date, items[start])) next = start
+    if (!finished(date, items[start])) next = start
     else if (items[i + 1]) next = i + 1
   }
-  if (!set.warmup) activeByDate[date] = next
-  render()
-  window.scrollTo({ top: 0, behavior: 'smooth' })
+  undone = null
+  openItem(date, set.warmup ? i : next)
 
   if (ex.kind === 'weight' && !set.warmup && rec.sessions && set.weight > rec.weight && set.weight > bestToday) {
     show(`Yeni rekor! ${ex.name}: ${num(set.weight)} kg`)
@@ -609,9 +578,11 @@ function toggleWarmup(date, i, j) {
   render()
 }
 
+// Seti geri alır; değerleri sıradaki set kutularına döner.
 function removeSet(date, i, j) {
   const w = workoutFor(date)
-  w.items[i].sets.splice(j, 1)
+  const [set] = w.items[i].sets.splice(j, 1)
+  undone = { date, exerciseId: w.items[i].exerciseId, set }
   saveWorkout(w)
   render()
 }

@@ -262,7 +262,7 @@ export function editTemplate(t, exerciseIds = []) {
               const e = state.data.exercises.find((x) => x.id === id)
               return h(
                 'li',
-                { class: 'flex items-center gap-2 rounded-full bg-zinc-900 px-4 py-2 text-sm' },
+                { class: 'flex items-center gap-2 rounded-2xl bg-zinc-900 px-4 py-2 text-sm' },
                 h('span', { class: 'w-5 text-zinc-500' }, `${i + 1}.`),
                 h('span', { class: 'flex-1' }, e?.name ?? '?'),
                 i > 0 ? miniBtn('↑', () => move(i, -1)) : null,
@@ -285,7 +285,7 @@ export function editTemplate(t, exerciseIds = []) {
               h(
                 'label',
                 { class: 'flex items-center gap-3 px-4 py-3 active:bg-zinc-800' },
-                h('input', { type: 'checkbox', class: 'h-5 w-5 accent-[#ff8a6b]', checked: chosen.includes(e.id), onchange: () => toggle(e.id) }),
+                h('input', { type: 'checkbox', class: 'h-5 w-5 accent-coral', checked: chosen.includes(e.id), onchange: () => toggle(e.id) }),
                 e.name,
               ),
             ),
@@ -406,7 +406,7 @@ export function rateExercises() {
               ),
             ),
           )
-        : [h('p', { class: 'py-6 text-center text-sm text-muted' }, 'Puanlanmamış hareket kalmadı 🎉')]),
+        : [h('p', { class: 'py-6 text-center text-sm text-muted' }, 'Puanlanmamış hareket kalmadı')]),
     )
   }
   count()

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- values/styles.xml ile aynı; alt gezinme çubuğu da açık (Android 8.1 ve sonrası). -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FFF6EF</item>
+        <item name="android:statusBarColor">#FFF6EF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#FFF6EF</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

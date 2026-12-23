@@ -29,10 +29,10 @@ import android.widget.TextView;
  * yalnızca "Antrenmana girdim" (ya da o gün set girmek) tamamen susturur.
  */
 public class AlarmActivity extends Activity {
-    private static final int INK = 0xFF15121F;
-    private static final int CORAL = 0xFFFF8A6B;
+    private static final int INK = 0xFF2B1816;
+    private static final int CORAL = 0xFFFFB27D;
     private static final int TEXT = 0xFFFFFFFF;
-    private static final int MUTED = 0xFFA39DB8;
+    private static final int MUTED = 0xFFE3C2B3;
 
     private boolean leaving; // "girdim" sonrası kilit açma bekleniyor
 
@@ -105,7 +105,7 @@ public class AlarmActivity extends Activity {
         top.setOrientation(LinearLayout.VERTICAL);
         top.setPadding(dp(24), dp(20), dp(24), dp(40));
         top.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x8015121F, Color.TRANSPARENT}));
+                new int[]{0x802B1816, Color.TRANSPARENT}));
         String time = WorkoutAlarms.ringTime(this);
         String program = WorkoutAlarms.ringProgram(this);
         top.addView(text(time, 40, TEXT, true));
@@ -117,7 +117,7 @@ public class AlarmActivity extends Activity {
         bottom.setOrientation(LinearLayout.HORIZONTAL);
         bottom.setPadding(dp(16), dp(48), dp(16), dp(24));
         bottom.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
-                new int[]{0x9915121F, Color.TRANSPARENT}));
+                new int[]{0x992B1816, Color.TRANSPARENT}));
 
         Button snooze = button("Ertele " + NativeState.snoozeMinutes(this) + " dk", 0x66000000, TEXT);
         snooze.setOnClickListener(v -> {

@@ -27,9 +27,8 @@ yeniden derle/başlat. APK yalnızca CI'da derlenir (her push'ta, `build-N` ön 
 - Arayüz: çerçeve yok; `h()`/`svg()` ile DOM, `render()` ile ekran baştan çizilir.
   Yazı yazılan kutularda değişiklikten sonra `render()` çağırma (klavye kapanır).
   Değişiklikler `mutate`/`saveWorkout` ile (sıralı kuyruk).
-- Tasarım: Ritim teması (`web/src/style.css` `@theme`): `ink`, `surface`, `line`,
-  `text`, `muted`, `coral` (efor), `mint` (dinlenme), `lav`, `sun`. Halkalar
-  `web/src/rings.js`. Emoji yok; simgeler `ui.js` `icon()`.
+- Tasarım: Liste teması (açık zemin; `web/src/style.css` `@theme`): `ink`, `surface`, `line`,
+  `text`, `muted`, `coral` (efor), `mint` (dinlenme), `lav`, `sun`. Emoji yok; simgeler `ui.js` `icon()`.
 - Android özelliği: `MainActivity.Bridge`'e `@JavascriptInterface` metodu; arayüzde
   `android()?.metot?.()` (bilgisayarda köprü yok, özellik atlanır). İzin/alıcı eklenirse
   manifest ve `docs/android.md`.

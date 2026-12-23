@@ -4,8 +4,8 @@ Spor salonunda yapılan hareketleri, setleri ve kiloları kaydeden, tamamen tele
 çalışan Android uygulaması. Bulut ya da hesap yok: veriler telefondaki bir JSON
 dosyasında durur; dışa aktarma ve otomatik yedekle korunur.
 
-Tasarım dili **Ritim**: antrenman bir döngü (efor, nefes, tekrar), bu yüzden her şey
-çember. Setler bir halkanın dilimleri, dinlenme bir nefes rehberi, takvim bir ay halkası.
+Tasarım dili **Liste**: sıcak ve yumuşak renkler; bütün antrenman tek sayfada, her set
+bir satır.
 
 ## Özellikler
 

@@ -116,15 +116,15 @@ export const MUSCLES = {
   Diğer: [],
 }
 
-// Kas grubu renkleri (Ritim paleti).
+// Kas grubu renkleri (açık zeminde yazı olarak da okunur).
 export const GROUP_COLORS = {
-  Göğüs: { hex: '#ff8a6b' },
-  Sırt: { hex: '#b79cff' },
-  Bacak: { hex: '#ffc15e' },
-  Omuz: { hex: '#74e3c8' },
-  Kol: { hex: '#f59bc2' },
-  Karın: { hex: '#8fb8ff' },
-  Kardiyo: { hex: '#c9e87a' },
-  Diğer: { hex: '#a39db8' },
+  Göğüs: { hex: '#c9451c' },
+  Sırt: { hex: '#7a4fa3' },
+  Bacak: { hex: '#a86400' },
+  Omuz: { hex: '#1f7a6c' },
+  Kol: { hex: '#bd366d' },
+  Karın: { hex: '#3a68b5' },
+  Kardiyo: { hex: '#5a7a18' },
+  Diğer: { hex: '#83594c' },
 }
 export const groupColor = (g) => GROUP_COLORS[g] || GROUP_COLORS.Diğer

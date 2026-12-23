@@ -18,7 +18,7 @@ sonra **İçe aktar** ile yedeği geri yükleyin.
 
 ## Telefonda doğrulama
 
-- [ ] Yeni özellikleri ve Ritim tasarımını gerçek telefonda dene; liste:
+- [ ] Yeni özellikleri ve Liste tasarımını gerçek telefonda dene; liste:
       [docs/gelistirme.md](docs/gelistirme.md#telefonda-doğrulanması-gerekenler).
 
 ## Birleştirme

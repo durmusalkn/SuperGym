@@ -1,8 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#09090b</item>
-        <item name="android:statusBarColor">#09090b</item>
-        <item name="android:navigationBarColor">#09090b</item>
+    <!-- Açık zemin: durum çubuğunun simgeleri koyu çizilir. -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FFF6EF</item>
+        <item name="android:statusBarColor">#FFF6EF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#43261F</item>
+    </style>
+    <!-- Alarm ekranı: koyu zemin ya da fotoğraf üzerinde beyaz yazı. -->
+    <style name="AlarmTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#2B1816</item>
+        <item name="android:statusBarColor">#2B1816</item>
+        <item name="android:navigationBarColor">#2B1816</item>
     </style>
 </resources>

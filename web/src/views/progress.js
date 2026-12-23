@@ -1,5 +1,5 @@
-// İlerleme (Ritim): büyüme halkaları (her ay bir halka, kalınlığı o ayın hacmi), grafik,
-// kas grubu dengesi çiçeği ve vücut ağırlığı.
+// Gelişim: seçili hareketin rekoru, grafiği ve aylık hacmi; kas grubu dengesi ve vücut
+// ağırlığı.
 import { h, svg, today, addDays, shortDate, parseDate, num, parseNum, isValidDate, GROUPS, MONTHS, groupColor } from '../util.js'
 import { state, mutate, exercise, history as exHistory, records, oneRM, volume, workSets } from '../state.js'
 import { ask, go, render, show, card, button, input, select, sectionTitle, empty, icon } from '../ui.js'
@@ -23,7 +23,7 @@ let metric = { weight: 'max', cardio: 'km' }
 let balanceDays = 7
 
 const pillToggle = (on, text, onclick) =>
-  h('button', { type: 'button', 'aria-pressed': on ? 'true' : 'false', class: `rounded-full px-3.5 py-1.5 text-sm ${on ? 'bg-text text-ink' : 'text-muted ring-1 ring-line'}`, onclick }, text)
+  h('button', { type: 'button', 'aria-pressed': on ? 'true' : 'false', class: `rounded-[14px] px-3 py-2 text-sm font-bold ${on ? 'bg-text text-ink' : 'bg-line text-muted'}`, onclick }, text)
 
 export function progressView(arg) {
   const withHistory = state.data.exercises.filter((e) => exHistory(e.id).length)
@@ -53,43 +53,49 @@ export function progressView(arg) {
     h(
       'header',
       { class: 'flex items-center justify-between gap-3' },
-      h('h1', { class: 'text-[22px] font-semibold' }, 'Büyüme halkaları'),
+      h('h1', { class: 'text-[26px] font-extrabold leading-tight' }, 'Gelişim'),
       selected
         ? select(
-            { value: selected.id, 'aria-label': 'Hareket', class: '!w-auto max-w-[55%] !rounded-full !bg-transparent !py-2.5 text-sm ring-1 ring-line', onchange: (ev) => go(`#/ilerleme/${ev.target.value}`, true) },
+            { value: selected.id, 'aria-label': 'Hareket', class: '!w-auto max-w-[55%] !bg-surface !py-2.5 text-sm font-bold', onchange: (ev) => go(`#/ilerleme/${ev.target.value}`, true) },
             options,
           )
         : null,
     ),
-    selected ? exerciseProgress(selected) : card({ class: 'mt-5' }, empty('Henüz kayıtlı set yok. Antrenman ekledikçe halkaların burada büyüyecek.')),
-    flower(),
+    selected ? exerciseProgress(selected) : card({ class: 'mt-5' }, empty('Henüz kayıtlı set yok. Antrenman ekledikçe gelişimin burada görünecek.')),
+    balance(),
     bodyWeight(),
   )
 }
 
-// Son 5 ay, en dıştaki en yeni. Kalınlık o ayın hacmi (kardiyoda mesafe).
-function growthRings(ex, hist) {
+// Son 5 ayın toplam hacmi (kardiyoda mesafe) ve en iyisi; en yeni ay en üstte.
+function lastMonths(ex, hist) {
   const cardio = ex.kind === 'cardio'
   const now = parseDate(today())
-  const months = Array.from({ length: 5 }, (_, k) => {
+  return Array.from({ length: 5 }, (_, k) => {
     const d = new Date(now.getFullYear(), now.getMonth() - k, 1)
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
     const sessions = hist.filter((x) => x.date.startsWith(key))
     const amount = sessions.reduce((n, x) => n + (cardio ? x.sets.reduce((m, s) => m + (s.km || 0), 0) : volume(x.sets)), 0)
-    const best = sessions.length ? Math.max(...sessions.flatMap((x) => x.sets.map((s) => (cardio ? s.km || 0 : s.weight || 0)))) : 0
-    return { name: MONTHS[d.getMonth()], amount, best }
+    return { name: MONTHS[d.getMonth()], amount }
   })
-  const maxAmount = Math.max(1, ...months.map((m) => m.amount))
-  let size = 220
-  const rings = months.map((m, k) => {
-    const width = m.amount ? Math.round(4 + (m.amount / maxAmount) * 12) : 2
-    const color = k === 0 ? '#ff8a6b' : `rgba(255,138,107,${m.amount ? 0.62 - k * 0.11 : 0.18})`
-    const ring = h('div', { class: 'absolute rounded-full', style: `left:${(220 - size) / 2}px;top:${(220 - size) / 2}px;width:${size}px;height:${size}px;border:${width}px solid ${color}` })
-    size -= width * 2 + 6
-    return ring
-  })
-  const thickest = months.reduce((a, b) => (b.amount > a.amount ? b : a), months[0])
-  return { rings, months, thickest }
+}
+
+// Etiket, çubuk ve değerden oluşan satırlar.
+const bars = (rows) => {
+  const max = Math.max(1, ...rows.map((r) => r.amount))
+  return h(
+    'ul',
+    { class: 'space-y-2.5' },
+    rows.map((r) =>
+      h(
+        'li',
+        { class: 'grid grid-cols-[4.5rem_1fr_auto] items-center gap-2 text-sm' },
+        h('span', { class: r.amount ? '' : 'text-muted' }, r.name),
+        h('span', { class: 'h-4 overflow-hidden rounded-full bg-line', 'aria-hidden': 'true' }, h('span', { class: 'block h-full rounded-full', style: `width:${(r.amount / max) * 100}%;background:${r.color || 'var(--color-coral)'}` })),
+        h('span', { class: `min-w-8 text-right font-extrabold tabular-nums ${r.amount ? '' : 'text-muted'}` }, r.text),
+      ),
+    ),
+  )
 }
 
 function exerciseProgress(ex) {
@@ -97,77 +103,65 @@ function exerciseProgress(ex) {
   const cardio = kind === 'cardio'
   const hist = exHistory(ex.id)
   const rec = records(ex.id)
-  const { rings, months, thickest } = growthRings(ex, hist)
+  const months = lastMonths(ex, hist)
   const unitBest = cardio ? 'km' : 'kg'
 
   const firstBest = Math.max(...hist[0].sets.map((s) => (cardio ? s.km || 0 : s.weight || 0)))
   const recordValue = cardio ? rec.km : rec.weight
   const gain = recordValue - firstBest
-  const insight = thickest.amount
-    ? [
-        `${thickest.name} halkası en kalın: ${ex.name}'te en çok ${cardio ? 'mesafeyi' : 'hacmi'} o ay yaptın.`,
-        gain > 0 ? [' İlk kayıttan bu yana ', h('span', { class: 'font-semibold text-coral' }, `+${num(gain)} ${unitBest}`), '.'] : '',
-      ]
-    : 'Son 5 ayda bu hareket yapılmadı.'
-
   const [, label, fn, unit] = METRICS[kind].find((m) => m[0] === metric[kind]) || METRICS[kind][0]
   const points = hist.map((x) => ({ date: x.date, value: fn(x.sets) }))
 
   return [
     h(
       'section',
-      { class: 'mt-5 flex items-center justify-center gap-4', 'aria-label': 'Aylara göre halkalar: her halka bir ay, kalınlığı o ayın hacmi' },
+      { class: 'mt-5 rounded-[22px] bg-line p-4', 'aria-label': 'Rekor ve grafik' },
       h(
         'div',
-        { class: 'relative h-[220px] w-[220px] shrink-0' },
-        rings,
+        { class: 'flex items-end justify-between gap-3' },
         h(
-          'div',
-          { class: 'absolute inset-0 flex flex-col items-center justify-center' },
-          h('span', { class: 'text-4xl font-semibold leading-none' }, recordValue ? num(recordValue) : '—'),
-          h('span', { class: 'text-xs text-muted' }, cardio ? 'km en uzun' : 'kg rekor'),
+          'p',
+          {},
+          h('span', { class: 'block text-sm text-muted' }, cardio ? 'En uzun mesafe' : 'Rekor'),
+          h('span', { class: 'text-[44px] font-extrabold leading-none' }, recordValue ? num(recordValue) : '—'),
+          recordValue ? h('span', { class: 'ml-1 font-bold' }, unitBest) : null,
         ),
+        gain > 0 ? h('p', { class: 'pb-1 text-right text-sm font-bold text-coral' }, `İlk kayıttan beri +${num(gain)} ${unitBest}`) : null,
       ),
+      h('div', { class: 'mt-3' }, chart(points, unit)),
+      h('p', { class: 'mb-3 mt-1 text-center text-xs text-muted' }, `${label}${unit ? ` (${unit})` : ''}, antrenman başına`),
       h(
-        'ul',
-        { class: 'space-y-2' },
-        months.map((m, k) =>
+        'div',
+        { class: 'flex flex-wrap gap-1.5' },
+        METRICS[kind].map(([key, text]) =>
           h(
-            'li',
-            {},
-            h('span', { class: `block text-[13px] ${k === 0 ? 'text-coral' : 'text-zinc-300'}` }, m.name),
-            h('span', { class: 'block text-[11px] text-muted' }, m.best ? `en iyi ${num(m.best)} ${unitBest}` : '—'),
+            'button',
+            {
+              type: 'button',
+              'aria-pressed': metric[kind] === key ? 'true' : 'false',
+              class: `rounded-[14px] px-3 py-2 text-sm font-bold ${metric[kind] === key ? 'bg-text text-ink' : 'bg-surface text-muted'}`,
+              onclick: () => {
+                metric[kind] = key
+                render()
+              },
+            },
+            text,
           ),
         ),
       ),
     ),
-    h('p', { class: 'mt-4 rounded-[20px] bg-surface px-4 py-3 text-sm leading-relaxed text-zinc-300' }, insight),
     h(
       'div',
-      { class: 'mt-3 grid grid-cols-3 gap-2' },
+      { class: 'mt-2.5 grid grid-cols-3 gap-2' },
       cardio
         ? [stat('En uzun süre', rec.minutes ? `${num(rec.minutes)} dk` : '—'), stat('Antrenman', rec.sessions), stat('İlk kayıt', shortDate(hist[0].date))]
         : [stat('Tahmini 1RM', rec.oneRM ? `${num(Math.round(rec.oneRM * 2) / 2)} kg` : '—'), stat('Antrenman', rec.sessions), stat('İlk kayıt', shortDate(hist[0].date))],
     ),
-    card(
-      { class: 'mt-3' },
-      h(
-        'div',
-        { class: 'mb-3 flex flex-wrap gap-1.5' },
-        METRICS[kind].map(([key, text]) =>
-          pillToggle(metric[kind] === key, text, () => {
-            metric[kind] = key
-            render()
-          }),
-        ),
-      ),
-      chart(points, unit),
-      h('p', { class: 'mt-1 text-center text-xs text-muted' }, `${label}${unit ? ` (${unit})` : ''}, antrenman başına`),
-    ),
+    card({ class: 'mt-2.5' }, h('h2', { class: 'mb-3 font-extrabold' }, cardio ? 'Aylık mesafe (km)' : 'Aylık hacim (kg)'), bars(months.map((m) => ({ ...m, text: m.amount ? num(Math.round(m.amount)) : '—' })))),
     h(
       'details',
-      { class: 'mt-3 rounded-[22px] bg-surface' },
-      h('summary', { class: 'cursor-pointer px-5 py-4 text-sm text-zinc-300' }, `Geçmiş · ${hist.length} antrenman`),
+      { class: 'mt-2.5 rounded-[22px] bg-surface' },
+      h('summary', { class: 'cursor-pointer px-4 py-4 font-extrabold' }, `Geçmiş · ${hist.length} antrenman`),
       h(
         'div',
         { class: 'px-2 pb-2' },
@@ -188,10 +182,10 @@ function exerciseProgress(ex) {
 }
 
 const stat = (label, value) =>
-  h('div', { class: 'rounded-[20px] bg-surface px-2 py-3 text-center' }, h('p', { class: 'text-[11px] text-muted' }, label), h('p', { class: 'mt-0.5 font-semibold' }, value))
+  h('div', { class: 'rounded-[22px] bg-surface px-2 py-3 text-center' }, h('p', { class: 'text-xs text-muted' }, label), h('p', { class: 'mt-0.5 font-extrabold' }, value))
 
-// Kas grubu dengesi çiçeği: her yaprak bir grup, boyu son 7/30 günde yapılan set sayısı.
-function flower() {
+// Kas grubu dengesi: son 7/30 günde grup başına set sayısı.
+function balance() {
   const from = addDays(today(), -(balanceDays - 1))
   const counts = Object.fromEntries(GROUPS.map((g) => [g, 0]))
   for (const w of state.data.workouts) {
@@ -202,56 +196,25 @@ function flower() {
     }
   }
   const groups = GROUPS.filter((g) => counts[g] || !['Kardiyo', 'Diğer'].includes(g))
-  const maxCount = Math.max(1, ...groups.map((g) => counts[g]))
   const total = groups.reduce((n, g) => n + counts[g], 0)
   const neglected = groups.filter((g) => !counts[g] && g !== 'Kardiyo' && g !== 'Diğer')
 
-  const S = 170
-  const petals = groups.map((g, k) => {
-    // Yapılmayan grup boş (çerçeveli) kısa bir yaprak olarak görünür.
-    // Yapraklar merkezden biraz açıkta başlar; yapılmayan grup kesikli kısa bir yaprak.
-    const len = counts[g] ? Math.round(26 + (counts[g] / maxCount) * 44) : 22
-    const gap = 12
-    const c = groupColor(g).hex
-    return h('div', {
-      class: 'absolute rounded-full',
-      style: `left:${S / 2 - 11}px;top:${S / 2 - gap - len}px;width:22px;height:${len}px;transform-origin:11px ${len + gap}px;transform:rotate(${(360 / groups.length) * k}deg);${counts[g] ? `background:${c}` : `border:2px dashed ${c}80`}`,
-    })
-  })
-
   return [
     sectionTitle(
-      'Denge çiçeği',
+      'Kas grubu dengesi',
       h('div', { class: 'flex gap-1.5' }, [7, 30].map((d) => pillToggle(balanceDays === d, `${d} gün`, () => { balanceDays = d; render() }))),
     ),
-    h(
-      'section',
-      { class: 'flex items-center gap-4', 'aria-label': `Kas grubu dengesi, son ${balanceDays} gün` },
-      h(
-        'div',
-        { class: 'relative shrink-0', style: `width:${S}px;height:${S}px` },
-        petals,
-        h('div', { class: 'absolute h-4 w-4 rounded-full bg-ink ring-[3px] ring-line', style: `left:${S / 2 - 8}px;top:${S / 2 - 8}px` }),
-      ),
-      h(
-        'div',
-        {},
-        h('p', { class: 'text-sm text-muted' }, total ? `Son ${balanceDays} gün · yaprak boyu = set` : `Son ${balanceDays} günde set yok`),
-        h(
-          'ul',
-          { class: 'mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[13px]' },
-          groups.map((g) =>
-            h('li', { class: `flex items-center gap-1.5 ${counts[g] ? '' : 'text-muted'}` }, h('span', { class: 'h-2 w-2 rounded-full', style: `background:${groupColor(g).hex}` }), `${g} ${counts[g]}`),
-          ),
-        ),
-        total && neglected.length ? h('p', { class: 'mt-2 text-xs text-coral' }, `${neglected.join(', ')} ihmal ediliyor`) : null,
-      ),
+    card(
+      { 'aria-label': `Kas grubu dengesi, son ${balanceDays} gün` },
+      h('p', { class: 'mb-3 text-sm text-muted' }, total ? `Son ${balanceDays} günde yapılan set` : `Son ${balanceDays} günde set yok`),
+      bars(groups.map((g) => ({ name: g, amount: counts[g], text: counts[g], color: groupColor(g).hex }))),
+      total && neglected.length ? h('p', { class: 'mt-3 text-sm font-bold text-coral' }, `Hiç çalışılmadı: ${neglected.join(', ')}`) : null,
     ),
   ]
 }
 
 // Basit çizgi grafik: yatay eksen zaman, dikey eksen değer.
-export function chart(points, unit, color = '#ff8a6b') {
+export function chart(points, unit, color = '#c9451c') {
   if (points.length < 2) {
     return h('p', { class: 'py-8 text-center text-sm text-muted' }, points.length ? 'Grafik için en az iki kayıt gerekiyor.' : 'Kayıt yok.')
   }
@@ -271,19 +234,19 @@ export function chart(points, unit, color = '#ff8a6b') {
   const coords = points.map((p, i) => [x(times[i]), y(p.value)])
 
   const grid = [v0, (v0 + v1) / 2, v1].map((v) => [
-    svg('line', { x1: P.l, x2: W - P.r, y1: y(v), y2: y(v), stroke: '#2e2942', 'stroke-width': 1 }),
-    svg('text', { x: P.l - 4, y: y(v) + 3, 'text-anchor': 'end', 'font-size': 9, fill: '#a39db8' }, num(Math.round(v * 10) / 10)),
+    svg('line', { x1: P.l, x2: W - P.r, y1: y(v), y2: y(v), stroke: '#f3cdb6', 'stroke-width': 1 }),
+    svg('text', { x: P.l - 4, y: y(v) + 3, 'text-anchor': 'end', 'font-size': 11, fill: '#83594c' }, num(Math.round(v * 10) / 10)),
   ])
   return svg(
     'svg',
     { viewBox: `0 0 ${W} ${H}`, class: 'w-full', role: 'img', 'aria-label': 'İlerleme grafiği' },
     grid,
-    svg('polyline', { points: coords.map((c) => c.join(',')).join(' '), fill: 'none', stroke: color, 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }),
+    svg('polyline', { points: coords.map((c) => c.join(',')).join(' '), fill: 'none', stroke: color, 'stroke-width': 4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }),
     coords.map(([cx, cy], i) =>
-      svg('circle', { cx, cy, r: i === coords.length - 1 ? 5 : 3, fill: i === coords.length - 1 ? color : '#15121f', stroke: color, 'stroke-width': 2 }, svg('title', {}, `${shortDate(points[i].date)}: ${num(points[i].value)} ${unit}`)),
+      svg('circle', { cx, cy, r: i === coords.length - 1 ? 6 : 3.5, fill: i === coords.length - 1 ? color : '#ffffff', stroke: color, 'stroke-width': 2 }, svg('title', {}, `${shortDate(points[i].date)}: ${num(points[i].value)} ${unit}`)),
     ),
-    svg('text', { x: P.l, y: H - 6, 'font-size': 9, fill: '#a39db8' }, shortDate(points[0].date)),
-    svg('text', { x: W - P.r, y: H - 6, 'text-anchor': 'end', 'font-size': 9, fill: '#a39db8' }, shortDate(points[points.length - 1].date)),
+    svg('text', { x: P.l, y: H - 6, 'font-size': 11, fill: '#83594c' }, shortDate(points[0].date)),
+    svg('text', { x: W - P.r, y: H - 6, 'text-anchor': 'end', 'font-size': 11, fill: '#83594c' }, shortDate(points[points.length - 1].date)),
   )
 }
 
@@ -291,7 +254,7 @@ function bodyWeight() {
   const list = state.data.bodyWeights
   const last = list[list.length - 1]
   const kg = input({ inputmode: 'decimal', placeholder: 'kg', 'aria-label': 'Vücut ağırlığı (kg)', value: last ? String(last.kg).replace('.', ',') : '' })
-  const date = input({ type: 'date', value: today(), max: today(), 'aria-label': 'Tarih' })
+  const date = input({ type: 'date', value: today(), max: today(), 'aria-label': 'Tarih', class: '!px-3 text-sm' })
 
   async function save() {
     const value = parseNum(kg.value)
@@ -329,7 +292,7 @@ function bodyWeight() {
             list.length >= 2 ? ` · başlangıçtan ${diff > 0 ? '+' : ''}${num(Math.round(diff * 10) / 10)} kg` : '',
           )
         : null,
-      list.length >= 2 ? h('div', { class: 'mt-3' }, chart(list.map((b) => ({ date: b.date, value: b.kg })), 'kg', '#74e3c8')) : null,
+      list.length >= 2 ? h('div', { class: 'mt-3' }, chart(list.map((b) => ({ date: b.date, value: b.kg })), 'kg', '#1f7a6c')) : null,
       list.length
         ? h(
             'div',

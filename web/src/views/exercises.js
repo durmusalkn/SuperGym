@@ -2,7 +2,6 @@
 import { h, today, num, parseDate, GROUPS, groupColor } from '../util.js'
 import { state, mutate, records, history } from '../state.js'
 import { render, show, button, icon, stars } from '../ui.js'
-import { progressRing } from '../rings.js'
 import { editExercise, rateExercises } from '../sheets.js'
 
 // Liste filtresi: seçili kas grubu ve arama metni.
@@ -23,30 +22,25 @@ export function exercisesView() {
   }
   fill()
 
-  // Kas grupları baloncuk: boyutu gruptaki hareket sayısı; dokununca liste o gruba süzülür.
+  // Kas grupları: dokununca liste o gruba süzülür.
   const counts = GROUPS.map((g) => [g, active.filter((e) => e.group === g).length]).filter(([, n]) => n)
-  const maxN = Math.max(1, ...counts.map(([, n]) => n))
-  const bubbles = h(
+  const filters = h(
     'section',
-    { class: 'mt-4 flex flex-wrap items-center justify-center gap-2.5', 'aria-label': 'Kas grupları' },
+    { class: 'mt-3 flex flex-wrap gap-1.5', 'aria-label': 'Kas grupları' },
     counts.map(([g, n]) => {
-      const size = Math.round(62 + (n / maxN) * 30)
       const on = filterGroup === g
-      const c = groupColor(g).hex
       return h(
         'button',
         {
           type: 'button',
           'aria-pressed': on ? 'true' : 'false',
-          class: 'flex flex-col items-center justify-center rounded-full',
-          style: `width:${size}px;height:${size}px;background:${on ? `${c}26` : '#1f1b2d'};border:${on ? `2px solid ${c}` : '1px solid #2e2942'}`,
+          class: `rounded-[14px] px-3 py-2.5 text-sm font-bold ${on ? 'bg-text text-ink' : 'bg-line'}`,
           onclick: () => {
             filterGroup = on ? null : g
             render()
           },
         },
-        h('span', { class: 'text-[13px] font-semibold' }, g),
-        h('span', { class: 'text-[11px] text-muted' }, `${n} hareket`),
+        `${g} ${n}`,
       )
     }),
   )
@@ -57,19 +51,19 @@ export function exercisesView() {
     h(
       'header',
       { class: 'flex items-center justify-between' },
-      h('h1', { class: 'text-[22px] font-semibold' }, 'Hareketler'),
+      h('h1', { class: 'text-[26px] font-extrabold leading-tight' }, 'Hareketler'),
       h(
         'div',
         { class: 'flex items-center gap-2' },
         h(
           'button',
-          { type: 'button', class: 'flex h-11 items-center gap-1.5 rounded-full bg-sun/15 px-4 text-sm font-medium text-sun', onclick: () => rateExercises() },
+          { type: 'button', class: 'flex h-11 items-center gap-1.5 rounded-2xl bg-sun/15 px-4 text-sm font-bold text-sun', onclick: () => rateExercises() },
           '★ Puanla',
         ),
         h(
           'button',
-          { type: 'button', 'aria-label': 'Yeni hareket', class: 'flex h-11 w-11 items-center justify-center rounded-full bg-coral', onclick: () => editExercise(null) },
-          icon('plus', 20, '#15121f', 2.6),
+          { type: 'button', 'aria-label': 'Yeni hareket', class: 'flex h-11 w-11 items-center justify-center rounded-2xl bg-coral text-white', onclick: () => editExercise(null) },
+          icon('plus', 20, 'currentColor', 2.6),
         ),
       ),
     ),
@@ -81,14 +75,14 @@ export function exercisesView() {
         value: query,
         placeholder: 'Hareket ara',
         'aria-label': 'Hareket ara',
-        class: 'h-[46px] w-full rounded-full bg-surface px-5 text-[15px] text-text outline-none placeholder:text-zinc-500 focus:ring-2 focus:ring-coral',
+        class: 'h-12 w-full rounded-2xl bg-surface px-4 text-base text-text outline-none placeholder:text-zinc-500 focus:ring-2 focus:ring-coral',
         oninput: (ev) => {
           query = ev.target.value
           fill()
         },
       }),
     ),
-    bubbles,
+    filters,
     list,
     archived.length
       ? h(
@@ -112,28 +106,25 @@ export function exercisesView() {
   )
 }
 
-// Satırdaki küçük halka: son yapılışın en iyisinin rekora oranı.
+// Satır: grup rengi, ad, puan, hedef ve rekor.
 function row(e) {
   const rec = records(e.id)
   const hist = history(e.id)
   const last = hist[hist.length - 1]
   const cardio = e.kind === 'cardio'
-  const best = (sets) => Math.max(0, ...sets.map((s) => (cardio ? s.km || 0 : s.weight || 0)))
-  const top = cardio ? rec.km : rec.weight
-  const ratio = last && top ? best(last.sets) / top : 0
   const right = cardio ? (rec.km ? `${num(rec.km)} km` : '') : rec.weight ? `${num(rec.weight)} kg` : ''
-  const meta = [e.muscle, cardio ? 'kardiyo' : `${e.repMin || 8}–${e.repMax || 12} tekrar`, last ? since(last.date) : 'henüz yapılmadı'].filter(Boolean).join(' · ')
+  const meta = [e.muscle, cardio ? 'kardiyo' : `${e.repMin || 8}–${e.repMax || 12} tekrar`, last ? since(last.date) : 'henüz yapılmadı'].filter(Boolean).join(', ')
   return h(
     'button',
     { type: 'button', class: 'flex w-full items-center gap-3 rounded-[22px] bg-surface px-3.5 py-2.5 text-left active:bg-line', onclick: () => editExercise(e) },
-    progressRing(36, 4, ratio, groupColor(e.group).hex),
+    h('span', { class: 'h-9 w-2 shrink-0 rounded-full', style: `background:${groupColor(e.group).hex}` }),
     h(
       'span',
       { class: 'min-w-0 flex-1' },
-      h('span', { class: 'flex items-center gap-2' }, h('span', { class: 'truncate font-medium' }, e.name), e.rating ? stars(e.rating, null, 11) : null),
+      h('span', { class: 'flex items-center gap-2' }, h('span', { class: 'truncate font-extrabold' }, e.name), e.rating ? stars(e.rating, null, 11) : null),
       h('span', { class: 'block truncate text-xs text-muted' }, meta),
     ),
-    h('span', { class: 'shrink-0 text-[15px] font-semibold' }, right),
+    h('span', { class: 'shrink-0 text-[15px] font-extrabold' }, right),
   )
 }
 

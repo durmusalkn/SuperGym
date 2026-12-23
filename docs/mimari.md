@@ -115,12 +115,11 @@ update(fn):  kopya = clone(veri) → fn(kopya) → normalize(kopya) → validate
 | `state.js` | API, değişiklik kuyruğu, veriden türetilen her şey: geçmiş, rekor, hacim, 1RM, artırma önerisi |
 | `ui.js` | Ortak parçalar: mesaj, alttan açılan panel, düğme, giriş kutusu, simgeler, sayfa yönlendirme |
 | `util.js` | `h()`/`svg()` DOM yardımcıları, tarih ve sayı biçimleri, kas grubu renkleri |
-| `rings.js` | Ritim tasarımının halkaları (`segmentRing`, `progressRing`) |
 | `timer.js` | Dinlenme: tam ekran nefes görünümü, küçük baloncuk, Android alarmıyla eşgüdüm |
 | `sheets.js` | Paneller: hareket seçme, hareket düzenleme, program düzenleme ve kopyalama, hızlı puanlama |
 | `views/workout.js` | Antrenman ekranı |
 | `views/calendar.js` | Takvim ekranı (ve hafta serisi hesabı) |
-| `views/progress.js` | İlerleme ekranı (büyüme halkaları, grafik, denge çiçeği, vücut ağırlığı) |
+| `views/progress.js` | Gelişim ekranı (rekor ve grafik, aylık hacim, kas grubu dengesi, vücut ağırlığı) |
 | `views/exercises.js` | Hareketler ekranı (liste, puanlar, arşiv) |
 | `views/plan.js` | Plan ekranı (programlar, antrenman alarmları, alarm ekranı ve sesi, ayarlar, uzun ara uyarısı, yedek, sıfırlama) |
 | `style.css` | Tailwind, tema renkleri, Outfit yazı tipi, animasyonlar |
@@ -156,7 +155,7 @@ Hepsi arayüzde, kayıtlı veriden her seferinde yeniden hesaplanır (ayrıca sa
 | Hacim | `Σ tekrar × kilo` (asıl setler) | `volume` |
 | Rekor | En ağır set (kardiyoda en uzun mesafe); istenirse belirli bir gün hariç | `records` |
 | Artırma önerisi | Aşağıda | `suggestion` |
-| Hedef set sayısı | `max(bugün yapılan + 1, geçen seferki set sayısı)`; geçmiş yoksa 3 (kardiyoda 1). Antrenman halkasının dilim sayısı budur. | `target` (workout.js) |
+| Planlanan set sayısı | Geçen seferki asıl set sayısı; geçmiş yoksa 3 (kardiyoda 1). Karttaki "1/3" ve üstteki çubuk buna göredir. | `planned`, `finished` (workout.js) |
 | Gidilen gün | En az bir set girilmiş gün (ısınma dahil) | `attendedDates` |
 | Hafta serisi | Bu haftadan geriye, en az bir gün gidilen art arda haftalar. Bu hafta henüz boşsa seriyi bozmaz, geçen haftadan sayılır. Haftalar pazartesi başlar. | `stats` (calendar.js), `NativeState.streakWeeks` (Java) |
 | Antrenman süresi | İlk setin saati (`start`) ile son setin saati (`end`) arası. Yalnızca bugünün antrenmanına set eklenirken tutulur. | `workoutMinutes` |
@@ -182,7 +181,7 @@ kilodaki** setlere bakılır:
 3. **Sıradaki hareket seçilir:**
    - Hareket bir süpersetin son halkası değilse (`linkNext`) → gruptaki bir sonraki
      hareket; **dinlenme başlamaz**.
-   - Değilse: grubun ilk hareketi hedef set sayısına ulaşmadıysa → grubun başına döner
+   - Değilse: grubun ilk hareketi planlanan set sayısına ulaşmadıysa → grubun başına döner
      (yeni tur); ulaştıysa → sıradaki hareket.
    - Isınma setinden sonra seçili hareket değişmez.
 4. Bugünün antrenmanıysa ve süpersetin ortası değilse **dinlenme başlar**; ekranda

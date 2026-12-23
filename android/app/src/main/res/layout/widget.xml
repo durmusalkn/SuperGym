@@ -22,7 +22,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="0 gün"
-            android:textColor="#FFFFFFFF"
+            android:textColor="#FF43261F"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -30,7 +30,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Bu hafta"
-            android:textColor="#FFA1A1AA"
+            android:textColor="#FF83594C"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -45,7 +45,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="0 hafta"
-            android:textColor="#FFFFFFFF"
+            android:textColor="#FF43261F"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -53,7 +53,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Seri"
-            android:textColor="#FFA1A1AA"
+            android:textColor="#FF83594C"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -68,7 +68,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="—"
-            android:textColor="#FF34D399"
+            android:textColor="#FFC9451C"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -76,7 +76,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Son antrenman"
-            android:textColor="#FFA1A1AA"
+            android:textColor="#FF83594C"
             android:textSize="12sp" />
     </LinearLayout>
 </LinearLayout>

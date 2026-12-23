@@ -77,7 +77,7 @@ final class Notifications {
                 ? new Notification.Builder(ctx, channel)
                 : new Notification.Builder(ctx);
         return b.setSmallIcon(R.drawable.ic_stat_supergym)
-                .setColor(0xFF10B981)
+                .setColor(0xFFC9451C)
                 .setContentIntent(openApp(ctx));
     }
 

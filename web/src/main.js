@@ -1,7 +1,7 @@
 import './style.css'
-import { h, svg, today, addDays } from './util.js'
+import { h, today, addDays } from './util.js'
 import { state, api, mutate, reload, setErrorHandler, attendedDates, exercise } from './state.js'
-import { route, setRender, show, android, go } from './ui.js'
+import { route, setRender, show, android, go, icon } from './ui.js'
 import { workoutView, applyTemplate } from './views/workout.js'
 import { calendarView } from './views/calendar.js'
 import { progressView } from './views/progress.js'
@@ -9,27 +9,12 @@ import { exercisesView } from './views/exercises.js'
 import { planView, importData } from './views/plan.js'
 
 const TABS = [
-  { id: 'antrenman', label: 'Antrenman', view: workoutView, icon: [['circle', 12, 12, 8], ['circle', 12, 12, 3]] },
-  { id: 'takvim', label: 'Takvim', view: calendarView, icon: [['circle', 12, 12, 8, '3 3'], ['dot', 12, 4, 1.6]] },
-  { id: 'ilerleme', label: 'İlerleme', view: progressView, icon: [['circle', 12, 12, 9], ['circle', 12, 12, 5.5], ['circle', 12, 12, 2]] },
-  { id: 'hareketler', label: 'Hareketler', view: exercisesView, icon: [['circle', 7, 7, 3], ['circle', 17, 7, 3], ['circle', 7, 17, 3], ['circle', 17, 17, 3]] },
-  { id: 'plan', label: 'Plan', view: planView, icon: [['circle', 12, 13, 8], ['path', 'M12 9v4l2.5 2.5M5 4.5L3 6.5M19 4.5l2 2']] },
+  { id: 'antrenman', label: 'Bugün', view: workoutView, icon: 'list' },
+  { id: 'takvim', label: 'Takvim', view: calendarView, icon: 'calendar' },
+  { id: 'ilerleme', label: 'Gelişim', view: progressView, icon: 'trend' },
+  { id: 'hareketler', label: 'Hareketler', view: exercisesView, icon: 'dumbbell' },
+  { id: 'plan', label: 'Plan', view: planView, icon: 'bell' },
 ]
-
-// Sekme simgeleri: halkalardan çizilir.
-function tabIcon(parts, color) {
-  return svg(
-    'svg',
-    { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linecap': 'round', 'aria-hidden': 'true' },
-    parts.map(([kind, cx, cy, r, dash]) =>
-      kind === 'path'
-        ? svg('path', { d: cx })
-        : kind === 'dot'
-          ? svg('circle', { cx, cy, r, fill: color, stroke: 'none' })
-          : svg('circle', { cx, cy, r, 'stroke-dasharray': dash }),
-    ),
-  )
-}
 
 const view = document.getElementById('view')
 const nav = document.getElementById('nav')
@@ -75,20 +60,16 @@ function render() {
   const current = TABS.find((t) => t.id === tab) || TABS[0]
   view.replaceChildren(current.view(arg))
   nav.replaceChildren(
-    h(
-      'div',
-      { class: 'flex gap-0.5 rounded-full bg-surface p-1.5 shadow-lg shadow-black/40' },
-      TABS.map((t) =>
-        h(
-          'a',
-          {
-            href: `#/${t.id}`,
-            'aria-label': t.label,
-            'aria-current': t === current ? 'page' : null,
-            class: `flex h-12 w-[60px] items-center justify-center rounded-full ${t === current ? 'bg-text' : 'active:bg-line'}`,
-          },
-          tabIcon(t.icon, t === current ? '#15121f' : '#a39db8'),
-        ),
+    ...TABS.map((t) =>
+      h(
+        'a',
+        {
+          href: `#/${t.id}`,
+          'aria-current': t === current ? 'page' : null,
+          class: `flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl py-2 text-xs font-bold ${t === current ? 'text-coral' : 'text-muted active:bg-line'}`,
+        },
+        icon(t.icon, 22),
+        t.label,
       ),
     ),
   )
