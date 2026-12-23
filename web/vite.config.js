@@ -10,7 +10,7 @@ const denemeSayfasi = {
       html.replaceAll(' crossorigin', '').replace(
         '<title>SuperGym</title>',
         `<title>SuperGym deneme</title>
-    <meta name="claude:search" content="SuperGym antrenman takip uygulamasının tarayıcıda çalışan deneme sürümü. Set, kilo ve tekrar girilir; takvim, ilerleme, hareket listesi ve programlar görülür. Koyu zeminli, halkalardan oluşan bir telefon arayüzü. Workout tracker, gym log." />`,
+    <meta name="claude:search" content="SuperGym antrenman takip uygulamasının tarayıcıda çalışan deneme sürümü. Set, kilo ve tekrar girilir; takvim, ilerleme, hareket listesi ve programlar görülür. Açık şeftali zeminli, kartlardan oluşan bir telefon arayüzü. Workout tracker, gym log." />`,
       ),
   },
 }
