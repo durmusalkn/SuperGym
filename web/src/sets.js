@@ -1,10 +1,10 @@
 // Set girme ve düzeltme parçaları: Antrenman modu ile geçmiş günlerin listesi ortak kullanır.
 import { h, num, shortDate, parseNum } from './util.js'
-import { state, exercise, workoutFor, records, workSets, suggestion, lastBefore, history, isBodyweight, weightStep, activeExercises } from './state.js'
+import { state, exercise, workoutFor, records, workSets, suggestion, lastBefore, history, isBodyweight, isTimed, weightStep, activeExercises } from './state.js'
 import { ask, openSheet, closeSheet, render, icon } from './ui.js'
 import { editExercise, pickExercise } from './sheets.js'
 import { howto } from './howto.js'
-import { setsSummary, editSet, toggleWarmup, removeSet, toggleLink, moveItem, removeItem, prefill, oddSet, swapItem } from './log.js'
+import { setsSummary, editSet, toggleWarmup, removeSet, toggleLink, moveItem, removeItem, prefill, planned, goalReps, setTarget, oddSet, swapItem } from './log.js'
 
 // Kutuda gösterilecek sayı: 0 ise boş, ondalık ayırıcı virgül.
 const field = (n) => (n ? String(n).replace('.', ',') : '')
@@ -52,26 +52,33 @@ function stepper(value, step, unit, label, { integer = false, big = false, oncha
 
 // Tekrar satırı. Ortadaki sayı beklenen tekrardır ve yazılabilir; yanlarındaki sayılara
 // dokunmak seti o tekrarla hemen kaydeder: yaptığın tekrar ne olursa olsun tek dokunuş.
-function repRow(value, big, { onchange, onPick }) {
+function repRow(value, big, { goal, onchange, onPick }) {
   const inp = h('input', {
     inputmode: 'numeric',
     value: field(value),
     placeholder: '?',
     'aria-label': 'Tekrar',
     class: `w-full bg-transparent text-center font-extrabold leading-tight tabular-nums outline-none placeholder:text-zinc-600 ${big ? 'text-[32px] [@media(max-height:700px)]:text-[24px]' : 'text-[22px]'}`,
-    oninput: () => onchange(),
-    onchange: () => {
-      inp.value = field(Math.round(parseNum(inp.value)))
+    oninput: () => {
       onchange()
       paint()
     },
+    onchange: () => (inp.value = field(get())),
   })
   const get = () => Math.round(parseNum(inp.value))
+  // Basılan sayı, parmak değdiği andaki sayıdır: kutudan çıkınca ya da ekran yenilenince
+  // düğmelerdeki sayılar değişse de o kaydolur.
+  let pressed = 0
   const quick = [0, 1, 2, 3].map(() =>
     h('button', {
       type: 'button',
-      class: `min-w-0 flex-1 touch-manipulation select-none rounded-[16px] text-xl font-bold tabular-nums text-coral active:bg-zinc-700 disabled:opacity-0 ${big ? 'h-16 bg-line [@media(max-height:700px)]:h-12' : 'h-14 bg-ink'}`,
-      onclick: (ev) => onPick(Number(ev.currentTarget.dataset.n)),
+      class: `min-w-0 flex-1 touch-manipulation select-none rounded-[16px] border-2 text-xl font-bold leading-none tabular-nums text-coral active:bg-zinc-700 disabled:opacity-0 ${big ? 'h-16 bg-line [@media(max-height:700px)]:h-12' : 'h-14 bg-ink'}`,
+      onpointerdown: (ev) => (pressed = Number(ev.currentTarget.dataset.n)),
+      onclick: (ev) => {
+        const n = pressed || Number(ev.currentTarget.dataset.n)
+        pressed = 0
+        onPick(n)
+      },
     }),
   )
   const paint = () => {
@@ -79,7 +86,9 @@ function repRow(value, big, { onchange, onPick }) {
     const values = n ? [n - 2, n - 1, n + 1, n + 2] : [8, 10, 12, 15]
     quick.forEach((b, k) => {
       b.dataset.n = values[k]
-      b.textContent = values[k]
+      const isGoal = values[k] === goal
+      b.replaceChildren(String(values[k]), isGoal ? h('span', { class: 'mt-1 block text-[11px]' }, 'hedef') : '')
+      b.style.borderColor = isGoal ? 'var(--color-coral)' : 'transparent'
       b.disabled = values[k] < 1
       b.setAttribute('aria-label', `${values[k]} tekrarla kaydet`)
     })
@@ -131,6 +140,9 @@ function holdable(step) {
 // Vücut ağırlığıyla yapılan harekette kilo kutusu ek ağırlıktır.
 const weightUnit = (ex) => (isBodyweight(ex) ? (v) => (v ? 'kg ek ağırlık' : 'vücut ağırlığı') : 'kg')
 
+// Aynı dokunuş iki kez algılanırsa (çift dokunma) ikinci set yazılmasın.
+let savedAt = -1e9
+
 // Yazılıp henüz tamamlanmayan değerler: ekran yeniden çizilse de kaybolmaz.
 let draft = null
 
@@ -140,15 +152,19 @@ export function setEntry(date, i, { big = false, onDone }) {
   const it = workoutFor(date).items[i]
   const ex = exercise(it.exerciseId)
   const cardio = ex.kind === 'cardio'
+  const timed = isTimed(ex)
   const rpeOn = !cardio && state.data.settings.showRpe
   const key = `${date}/${ex.id}/${it.sets.length}`
   const start = draft?.key === key ? draft : { ...prefill(date, it), rpe: 0, warmup: false }
   let warmup = start.warmup
 
-  const keep = () => (draft = { key, warmup, ...(cardio ? { minutes: A.get(), km: B.get() } : { weight: A.get(), reps: B.get() }), rpe: R?.get() || 0 })
+  const keep = () => (draft = { key, warmup, ...(cardio ? { minutes: timed ? A.get() / 60 : A.get(), km: B?.get() || 0 } : { weight: A.get(), reps: B.get() }), rpe: R?.get() || 0 })
   const opt = { big, onchange: keep }
-  const A = cardio ? stepper(start.minutes, 1, 'dk', 'Süre', opt) : stepper(start.weight, (v) => weightStep(ex, v), weightUnit(ex), 'Kilo', opt)
-  const B = cardio ? stepper(start.km, 0.5, 'km', 'Mesafe', opt) : repRow(start.reps, big, { onchange: keep, onPick: (n) => finish(n) })
+  const A = timed
+    ? stepper(Math.round((start.minutes || 0) * 60), 5, 'saniye', 'Süre', { ...opt, integer: true })
+    : cardio
+      ? stepper(start.minutes, 1, 'dk', 'Süre', opt) : stepper(start.weight, (v) => weightStep(ex, v), weightUnit(ex), 'Kilo', opt)
+  const B = timed ? null : cardio ? stepper(start.km, 0.5, 'km', 'Mesafe', opt) : repRow(start.reps, big, { goal: goalReps(date, it), onchange: keep, onPick: (n) => finish(n) })
   const R = rpeOn ? stepper(start.rpe, 0.5, 'RPE', 'Zorluk (RPE)', { onchange: keep }) : null
 
   const setNo = workSets(it.sets).length + 1
@@ -175,14 +191,15 @@ export function setEntry(date, i, { big = false, onDone }) {
   // reps: yandaki sayıya dokunulduysa o; "Tamamla"da kutudaki.
   let busy = false
   async function finish(reps) {
-    if (busy) return
+    if (busy || performance.now() - savedAt < (big ? 700 : 350)) return
     busy = true
     try {
-      const set = cardio ? { minutes: A.get(), km: B.get() } : { weight: A.get(), reps: reps || B.get() }
+      const set = timed ? { minutes: A.get() / 60 } : cardio ? { minutes: A.get(), km: B.get() } : { weight: A.get(), reps: reps || B.get() }
       if (warmup) set.warmup = true
       if (R?.get()) set.rpe = Math.min(10, Math.max(1, Math.round(R.get() * 2) / 2))
       const odd = oddSet(date, ex, set, it.sets)
       if (odd && !(await ask(odd))) return
+      savedAt = performance.now()
       onDone(set)
     } finally {
       busy = false
@@ -193,7 +210,7 @@ export function setEntry(date, i, { big = false, onDone }) {
     'div',
     { class: big ? '' : 'mt-3' },
     h('div', { class: 'flex h-11 items-center gap-2 px-1' }, h('div', { class: 'min-w-0 flex-1 leading-tight' }, title, cardio ? null : h('p', { class: 'truncate text-xs text-muted' }, 'Yaptığın tekrara dokun, kaydolur')), cardio ? null : warmBtn),
-    h('div', { class: 'mt-2 grid gap-2' }, A.el, B.el, R?.el),
+    h('div', { class: 'mt-2 grid gap-2' }, A.el, B?.el, R?.el),
     h(
       'button',
       {
@@ -238,8 +255,8 @@ export function starter(date, i, entry) {
   return h(
     'div',
     { class: 'mt-3 rounded-[20px] bg-line p-3' },
-    h('p', { class: 'text-sm' }, cardio ? 'Süreyi seç, istersen mesafeyi de yaz.' : body ? 'Bitirince aşağıda yaptığın tekrara dokun, set kaydolur.' : 'Kiloyu seç, seti yap, sonra aşağıda yaptığın tekrara dokun. Emin değilsen en hafifiyle başla.'),
-    cardio ? chips('Sık kullanılan süreler', [5, 10, 15, 20, 30], 'dk', entry.setWeight) : body ? null : chips('Sık kullanılan kilolar', startWeights(ex), 'kg', entry.setWeight),
+    h('p', { class: 'text-sm' }, isTimed(ex) ? 'Ne kadar durabildiğini seç, sonra Tamamla.' : cardio ? 'Süreyi seç, istersen mesafeyi de yaz.' : body ? 'Bitirince aşağıda yaptığın tekrara dokun, set kaydolur.' : 'Kiloyu seç, seti yap, sonra aşağıda yaptığın tekrara dokun. Emin değilsen en hafifiyle başla.'),
+    isTimed(ex) ? chips('Sık kullanılan süreler', [20, 30, 45, 60, 90], 'sn', entry.setWeight) : cardio ? chips('Sık kullanılan süreler', [5, 10, 15, 20, 30], 'dk', entry.setWeight) : body ? null : chips('Sık kullanılan kilolar', startWeights(ex), 'kg', entry.setWeight),
   )
 }
 
@@ -267,10 +284,23 @@ export function shortcuts(date, i) {
   const link = (name, text, onclick) => h('button', { type: 'button', class: 'flex h-11 items-center gap-1.5 text-sm font-bold text-coral active:opacity-70', onclick }, icon(name, 18), text)
   return h(
     'div',
-    { class: 'mt-1 flex flex-wrap gap-x-5' },
+    { class: 'mt-1 flex flex-wrap items-center gap-x-3.5' },
     howto(ex) ? link('info', 'Nasıl yapılır?', () => showHowto(ex)) : null,
     it.sets.length ? null : link('swap', 'Değiştir', () => swapSheet(date, i)),
+    targetControl(date, i),
   )
+}
+
+// Bugün kaç set: − / + ile değişir.
+function targetControl(date, i) {
+  const it = workoutFor(date).items[i]
+  const n = planned(date, it)
+  const btn = (text, d, label) =>
+    h('button', { type: 'button', 'aria-label': label, disabled: d < 0 && n <= Math.max(1, workSets(it.sets).length), class: 'h-11 w-10 rounded-[14px] text-xl font-bold text-coral active:bg-line disabled:opacity-30', onclick: () => {
+      setTarget(date, i, n + d)
+      render()
+    } }, text)
+  return h('div', { class: 'flex items-center text-sm font-bold', role: 'group', 'aria-label': 'Planlanan set sayısı' }, btn('−', -1, 'Bir set azalt'), h('span', { class: 'min-w-10 text-center tabular-nums' }, `${n} set`), btn('+', 1, 'Bir set artır'))
 }
 
 // Alet doluysa: aynı kası çalıştıran, bugünün listesinde olmayan hareketler. Önce daha önce
@@ -325,7 +355,8 @@ export function setRows(date, i, box = 'bg-surface') {
     })
   }
 
-  const cols = rpeOn ? 'grid-cols-[2.75rem_1fr_1fr_3.25rem_2.75rem]' : 'grid-cols-[2.75rem_1fr_1fr_2.75rem]'
+  const timed = isTimed(ex)
+  const cols = timed ? 'grid-cols-[2.75rem_1fr_2.75rem]' : rpeOn ? 'grid-cols-[2.75rem_1fr_1fr_3.25rem_2.75rem]' : 'grid-cols-[2.75rem_1fr_1fr_2.75rem]'
   let workNo = 0
   const body = !cardio && isBodyweight(ex)
   // Alışılmadık değer sorulur; onaylanmazsa kutu eski haline döner.
@@ -353,8 +384,10 @@ export function setRows(date, i, box = 'bg-surface') {
           s.warmup ? 'I' : workNo,
           j === prIndex ? h('span', { class: 'absolute -right-1 -top-1 rounded-md bg-sun px-1 text-[10px] font-extrabold text-white' }, 'PR') : null,
         ),
-        cellInput(s[keyA], 'decimal', cardio ? 'dk' : body ? 'ek kg' : 'kg', box, edit(j, keyA)),
-        cellInput(s[keyB], cardio ? 'decimal' : 'numeric', cardio ? 'km' : 'tekrar', box, edit(j, keyB), !rpeOn),
+        timed
+          ? cellInput(Math.round((s.minutes || 0) * 60), 'numeric', 'sn', box, (v) => editSet(date, i, j, 'minutes', String(parseNum(v) / 60)))
+          : cellInput(s[keyA], 'decimal', cardio ? 'dk' : body ? 'ek kg' : 'kg', box, edit(j, keyA)),
+        timed ? null : cellInput(s[keyB], cardio ? 'decimal' : 'numeric', cardio ? 'km' : 'tekrar', box, edit(j, keyB), !rpeOn),
         rpeOn ? cellInput(s.rpe, 'decimal', 'RPE', box, edit(j, 'rpe'), false) : null,
         h(
           'button',
@@ -388,7 +421,7 @@ export function hints(date, it, ex) {
   const rec = records(ex.id, date)
   const text = tip && !workSets(it.sets).length ? tip.text : ex.kind !== 'cardio' && rec.weight ? `Rekor ${num(rec.weight)} kg, ${shortDate(rec.weightDate)}` : ''
   return [
-    text ? h('p', { class: `mt-1 text-sm ${tip?.increase && !workSets(it.sets).length ? 'font-bold text-coral' : 'text-muted'}` }, text) : null,
+    text ? h('p', { class: `mt-1 text-sm ${tip?.lighter && !workSets(it.sets).length ? 'font-bold text-mint' : tip?.increase && !workSets(it.sets).length ? 'font-bold text-coral' : 'text-muted'}` }, text) : null,
     ex.note
       ? h('button', { type: 'button', class: 'mt-2 flex w-full items-start gap-2 rounded-[14px] bg-surface px-3 py-2 text-left text-sm text-lav', onclick: () => editExercise(ex) }, h('span', { class: 'mt-0.5 shrink-0' }, icon('note', 16)), h('span', { class: 'min-w-0 break-words' }, ex.note))
       : null,

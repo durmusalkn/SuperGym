@@ -1,7 +1,7 @@
 // Bugün / gün ekranı: günün hareketleri alt alta kartlar. Bugünün setleri Antrenman modunda
 // (session.js) girilir; geçmiş günlerde kart açılır ve setler burada yazılır.
-import { h, today, addDays, longDate, relativeDay, isValidDate, WEEKDAYS, parseDate, daysAgo } from '../util.js'
-import { state, exercise, workoutFor, saveWorkout, lastBefore, workSets, programPlan } from '../state.js'
+import { h, addDays, longDate, relativeDay, isValidDate, WEEKDAYS, parseDate, daysAgo } from '../util.js'
+import { state, exercise, workoutFor, saveWorkout, lastBefore, workSets, programPlan, currentDay } from '../state.js'
 import { go, render, button, icon, roundBtn } from '../ui.js'
 import { pickExercise, editTemplate } from '../sheets.js'
 import { activeIndex, setActive, planned, finished, allFinished, setsSummary, summaryText, addSet, addExercise, addTemplate, clearDay } from '../log.js'
@@ -10,9 +10,9 @@ import { stopRest } from '../timer.js'
 import { openSession } from './session.js'
 
 export function workoutView(arg) {
-  const date = isValidDate(arg) ? arg : today()
+  const date = isValidDate(arg) ? arg : currentDay()
   const w = workoutFor(date)
-  const rel = relativeDay(date)
+  const rel = date === currentDay() ? 'Bugün' : relativeDay(date)
   const summary = summaryText(w)
 
   const header = h(
@@ -33,12 +33,12 @@ export function workoutView(arg) {
   )
 
   const backToToday =
-    date !== today() ? h('div', { class: 'mt-2 text-center' }, button('Bugüne dön', () => go(`#/antrenman/${today()}`, true), 'ghost', 'py-1 text-sm')) : null
+    date !== currentDay() ? h('div', { class: 'mt-2 text-center' }, button('Bugüne dön', () => go('#/antrenman', true), 'ghost', 'py-1 text-sm')) : null
 
   if (!w.items.length) return h('div', {}, header, backToToday, emptyDay(date, w))
 
   // Bugünün listesi genel bakıştır, kart açılmaz.
-  const isToday = date === today()
+  const isToday = date === currentDay()
   const i = isToday ? -1 : activeIndex(date, w)
   return h(
     'div',
@@ -88,7 +88,7 @@ function openItem(date, k) {
 
 function added(date, exId) {
   const i = addExercise(date, exId)
-  if (date === today()) render()
+  if (date === currentDay()) render()
   else openItem(date, i)
 }
 
@@ -100,7 +100,7 @@ function startButton(date, w) {
 
 // Bugün için kurulmuş alarmın programı (varsa).
 function alarmProgram(date) {
-  if (date !== today()) return null
+  if (date !== currentDay()) return null
   const day = parseDate(date).getDay()
   const alarm = state.data.settings.alarms.find((a) => a.enabled && a.day === day && a.templateId)
   return alarm ? state.data.templates.find((t) => t.id === alarm.templateId) : null
@@ -117,7 +117,7 @@ function emptyDay(date, w) {
   const alarm = alarmProgram(date)
   const own = templates.filter((t) => !t.builtin)
   const first = !own.length && !state.data.workouts.some((x) => x.items.length)
-  const lead = date !== today() ? null : alarm || next || (first ? templates.find((t) => t.builtin === 'fullbody') : null)
+  const lead = date !== currentDay() ? null : alarm || next || (first ? templates.find((t) => t.builtin === 'fullbody') : null)
   const tag = alarm && lead === alarm ? 'Bugünün programı' : first ? 'İlk antrenmanın için' : 'Sırada'
   const when = (t) => (lastDone[t.id] ? `En son ${daysAgo(lastDone[t.id])}` : '')
   // Kullanıcının kendi programları önce gelir.
@@ -139,7 +139,7 @@ function emptyDay(date, w) {
           icon('right', 24),
         )
       : null,
-    h('h1', { class: 'px-1 text-[17px] font-extrabold' }, date !== today() ? 'Bu gün için kayıt yok' : lead ? 'Ya da başka bir program' : 'Ne çalışıyorsun?'),
+    h('h1', { class: 'px-1 text-[17px] font-extrabold' }, date !== currentDay() ? 'Bu gün için kayıt yok' : lead ? 'Ya da başka bir program' : 'Ne çalışıyorsun?'),
     rest.length
       ? h(
           'div',
@@ -202,9 +202,9 @@ function itemCard(date, i, open) {
           'button',
           {
             type: 'button',
-            'aria-expanded': date === today() ? null : open ? 'true' : 'false',
+            'aria-expanded': date === currentDay() ? null : open ? 'true' : 'false',
             class: `flex min-w-0 flex-1 items-center gap-3 rounded-[22px] text-left ${open ? '' : 'py-3.5 pl-3.5 active:bg-line'}`,
-            onclick: () => (date === today() ? openSession(i) : !open && openItem(date, i)),
+            onclick: () => (date === currentDay() ? openSession(i) : !open && openItem(date, i)),
           },
           h('span', { class: 'min-w-0 flex-1' }, h('span', { class: `block font-extrabold leading-snug ${open ? 'text-xl' : 'truncate'}` }, ex.name), h('span', { class: `block text-sm text-muted ${open ? '' : 'truncate'}` }, detail)),
           badge,
@@ -236,7 +236,7 @@ function dayFooter(date, w) {
       ? h(
           'div',
           { class: 'flex flex-col items-center gap-1' },
-          button('Bu antrenmanı program olarak kaydet', () => editTemplate(null, w.items.map((it) => it.exerciseId)), 'ghost', 'min-h-11 py-1 text-sm'),
+          button('Bu antrenmanı program olarak kaydet', () => editTemplate(null, w.items.map((it) => it.exerciseId), Object.fromEntries(w.items.map((it) => [it.exerciseId, planned(date, it)]))), 'ghost', 'min-h-11 py-1 text-sm'),
           h(
             'button',
             {
@@ -244,7 +244,7 @@ function dayFooter(date, w) {
               class: 'min-h-11 px-5 text-sm font-bold text-[#a3202f] active:opacity-70',
               onclick: async () => {
                 if (!(await clearDay(date))) return
-                if (date === today()) stopRest()
+                if (date === currentDay()) stopRest()
                 render()
               },
             },
@@ -258,6 +258,6 @@ function dayFooter(date, w) {
 // Programın hareketlerini ekler; bugünse Antrenman modu açılır.
 export function applyTemplate(date, t) {
   addTemplate(date, t)
-  if (date === today()) openSession()
+  if (date === currentDay()) openSession()
   else render()
 }

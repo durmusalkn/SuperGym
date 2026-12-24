@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -236,7 +237,7 @@ func (s *Store) ForkTemplate(id string) (Data, error) {
 			name = fmt.Sprintf("%s (kopyam %d)", src.Name, n)
 		}
 		d.Templates = append(d.Templates, Template{
-			ID: newID(), Name: name, ExerciseIDs: slices.Clone(src.ExerciseIDs), ForkOf: src.ID,
+			ID: newID(), Name: name, ExerciseIDs: slices.Clone(src.ExerciseIDs), Sets: maps.Clone(src.Sets), ForkOf: src.ID,
 		})
 		return nil
 	})

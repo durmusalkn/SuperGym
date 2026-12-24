@@ -108,6 +108,13 @@ export const clock = (iso) => {
 export const REST_OPTIONS = [30, 45, 60, 90, 120, 150, 180, 240, 300]
 export const restLabel = (s) => (!s ? 'kapalı' : s < 60 ? `${s} sn` : `${Math.floor(s / 60)} dk${s % 60 ? ` ${s % 60} sn` : ''}`)
 
+// Dakika olarak saklanan süre: "20 dk", "45 sn", "1 dk 30 sn".
+export const minutesText = (min) => {
+  const sec = Math.round((min || 0) * 60)
+  const m = Math.floor(sec / 60)
+  return [m ? `${m} dk` : '', sec % 60 || !m ? `${sec % 60} sn` : ''].filter(Boolean).join(' ')
+}
+
 export const duration = (sec) => `${Math.floor(sec / 60)}:${pad(Math.max(0, sec % 60))}`
 
 // --- Kas grupları ---

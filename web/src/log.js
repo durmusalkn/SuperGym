@@ -1,7 +1,7 @@
 // Antrenman kaydının kuralları: planlanan set, sıradaki hareket, set ekleme ve düzeltme.
 // Ekranlar (views/workout.js, views/session.js) bunları kullanır.
-import { today, longDate, num, parseNum, hoursMinutes, clock } from './util.js'
-import { state, exercise, workoutFor, saveWorkout, lastBefore, history, records, volume, workSets, suggestion, workoutMinutes, isBodyweight } from './state.js'
+import { longDate, num, parseNum, hoursMinutes, clock, minutesText } from './util.js'
+import { state, exercise, workoutFor, saveWorkout, lastBefore, history, records, volume, workSets, suggestion, workoutMinutes, isBodyweight, isTimed, currentDay } from './state.js'
 import { ask, render, show } from './ui.js'
 
 // Her gün için seçili hareketin sırası (yoksa bitmemiş ilk hareket).
@@ -9,14 +9,14 @@ const active = {}
 export const setActive = (date, i) => (active[date] = i)
 
 export function setsSummary(sets, cardio) {
-  if (cardio) return sets.map((s) => [s.minutes ? `${num(s.minutes)} dk` : '', s.km ? `${num(s.km)} km` : ''].filter(Boolean).join(' ')).join(' · ')
+  if (cardio) return sets.map((s) => [s.minutes ? minutesText(s.minutes) : '', s.km ? `${num(s.km)} km` : ''].filter(Boolean).join(' ')).join(' · ')
   // Aynı kilodaki ardışık setler birleşir: "60 kg × 12, 11, 10".
   const parts = []
   for (const s of sets) {
     const last = parts[parts.length - 1]
     const reps = `${s.reps || 0}${s.rpe ? ` @${num(s.rpe)}` : ''}`
-    if (last && last.weight === s.weight && last.warmup === !!s.warmup) last.reps.push(reps)
-    else parts.push({ weight: s.weight, warmup: !!s.warmup, reps: [reps] })
+    if (last && last.weight === (s.weight || 0) && last.warmup === !!s.warmup) last.reps.push(reps)
+    else parts.push({ weight: s.weight || 0, warmup: !!s.warmup, reps: [reps] })
   }
   return parts.map((p) => (p.warmup ? 'Isınma ' : '') + (p.weight ? `${num(p.weight)} kg × ${p.reps.join(', ')}` : `${p.reps.join(', ')} tekrar`)).join(' · ')
 }
@@ -34,12 +34,13 @@ export function summaryText(w) {
   return parts.join(' · ')
 }
 
-// Planlanan set sayısı: son üç yapılışın ortancası; yarıda kesilen tek bir gün planı
+// Planlanan set sayısı: programda ya da antrenmanda yazılan; yoksa son üç yapılışın ortancası; yarıda kesilen tek bir gün planı
 // küçültmesin diye. Yalnızca bir kez yapıldıysa en az 3, hiç yapılmadıysa 3 (kardiyoda 1).
 export function planned(date, it) {
   if (it.closed) return Math.max(1, workSets(it.sets).length)
+  if (it.target) return it.target
   const ex = exercise(it.exerciseId)
-  const base = ex.kind === 'cardio' ? 1 : 3
+  const base = ex.kind === 'cardio' && !isTimed(ex) ? 1 : 3
   const counts = history(ex.id)
     .filter((x) => x.date < date)
     .slice(-3)
@@ -107,7 +108,7 @@ export function prefill(date, it) {
     return { weight: prev.weight, reps: Math.max(1, ref.reps + diff) }
   }
   const tip = suggestion(ex, date)
-  if (tip?.increase) return { weight: tip.weight, reps: tip.reps }
+  if (tip?.increase || tip?.lighter) return { weight: tip.weight, reps: tip.reps }
   return last?.sets[0] || {}
 }
 
@@ -146,7 +147,7 @@ export function addSet(date, i, set) {
   it.sets.push(set)
   delete w.done
   // Bugünün antrenmanında süre tutulur: ilk set başlangıç, son set bitiş.
-  if (date === today()) {
+  if (date === currentDay()) {
     const now = new Date().toISOString()
     w.start ||= now
     w.end = now
@@ -251,7 +252,7 @@ export function addTemplate(date, t) {
   delete w.done
   for (const id of t.exerciseIds) {
     const ex = exercise(id)
-    if (ex && !ex.archived && !w.items.some((it) => it.exerciseId === id)) w.items.push({ exerciseId: id, sets: [] })
+    if (ex && !ex.archived && !w.items.some((it) => it.exerciseId === id)) w.items.push(t.sets?.[id] ? { exerciseId: id, sets: [], target: t.sets[id] } : { exerciseId: id, sets: [] })
   }
   delete active[date]
   saveWorkout(w)
@@ -266,6 +267,7 @@ export function swapItem(date, i, exId) {
   if (k < 0) {
     const fresh = { exerciseId: exId, sets: [] }
     if (it.linkNext) fresh.linkNext = true
+    if (it.target) fresh.target = Math.max(1, it.target - workSets(it.sets).length)
     if (it.sets.length) {
       it.closed = true
       delete it.linkNext
@@ -301,4 +303,25 @@ export function finishWorkout(date) {
   if (!w.items.some((it) => it.sets.length) || w.done) return
   w.done = true
   saveWorkout(w)
+}
+
+// Hareketin bugünkü set sayısını değiştirir (yapılandan az olamaz).
+export function setTarget(date, i, n) {
+  const w = workoutFor(date)
+  const it = w.items[i]
+  it.target = Math.min(20, Math.max(1, workSets(it.sets).length, n))
+  delete it.closed
+  if (!finished(date, it)) delete w.done
+  saveWorkout(w)
+}
+
+// Sıradaki sette denenecek tekrar: geçen seferin aynı setinden bir fazla (üst sınıra kadar).
+export function goalReps(date, it) {
+  const ex = exercise(it.exerciseId)
+  const tip = suggestion(ex, date)
+  const ref = lastBefore(ex.id, date)?.sets[workSets(it.sets).length]
+  const p = prefill(date, it)
+  if (!tip?.goal || !ref || (ref.weight || 0) !== (p.weight || 0)) return 0
+  const goal = Math.min(tip.goal, ref.reps + 1)
+  return p.reps < goal ? goal : 0
 }

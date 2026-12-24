@@ -1,6 +1,6 @@
 import './style.css'
 import { h, today, addDays } from './util.js'
-import { state, api, mutate, reload, setErrorHandler, attendedDates, exercise, findWorkout } from './state.js'
+import { state, api, mutate, reload, setErrorHandler, attendedDates, exercise, currentDay, findWorkout, RESUME_MS } from './state.js'
 import { route, setRender, show, android, go, icon, keepAwake } from './ui.js'
 import { workoutView, applyTemplate } from './views/workout.js'
 import { sessionView } from './views/session.js'
@@ -151,8 +151,8 @@ function alarmStart() {
     // programsız başla
   }
   const t = state.data.templates.find((x) => x.id === templateId)
-  go(`#/antrenman/${today()}`)
-  if (t) applyTemplate(today(), t)
+  go('#/antrenman')
+  if (t) applyTemplate(currentDay(), t)
   show(t ? `İyi antrenmanlar! ${t.name} hazır.` : 'İyi antrenmanlar!')
 }
 window.onAlarmStart = alarmStart
@@ -161,8 +161,8 @@ async function start() {
   const { warning } = await api('/api/status')
   await reload()
   // Yarım kalan antrenman varsa (son set 4 saatten yeni) doğrudan oradan devam edilir.
-  const w = findWorkout(today())
-  if (!location.hash && w?.end && !w.done && Date.now() - new Date(w.end) < 4 * 3600e3) history.replaceState(null, '', '#/calis')
+  const w = findWorkout(currentDay())
+  if (!location.hash && w?.end && !w.done && Date.now() - new Date(w.end) < RESUME_MS) history.replaceState(null, '', '#/calis')
   render()
   if (warning) show(warning, false, true)
   autoBackup()

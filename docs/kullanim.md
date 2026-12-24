@@ -45,7 +45,8 @@ ekran sen antrenmandayken kararmaz (15 dakika dokunmazsan pil için bırakır).
 
 **Set başına tek dokunuş yeter:** seti yap, sonra yaptığın tekrara dokun. Ortadaki sayı
 beklenen tekrardır (**Tamamla** onu kaydeder); yanındaki sayılardan birine dokunursan set o
-tekrarla hemen kaydolur. Dinlenmeyi atlaman gerekmez.
+tekrarla hemen kaydolur. **hedef** yazan sayı, geçen seferden bir fazlasıdır. Hızlıca iki
+kez basılırsa ikincisi sayılmaz. Dinlenmeyi atlaman gerekmez.
 
 1. Kilo ve tekrar, geçen seferin **aynı sıradaki** setiyle dolu gelir; bugün bir tekrar fazla
    yapıyorsan sonraki setler de öyle gelir. "62,5 kg dene" önerisi varsa öneriyle gelir.
@@ -62,6 +63,16 @@ bitince telefon titrer ve ses çıkarır.
 
 Dinlenme süresi: genel ayar Plan › Ayarlar'da. Bir harekete özel süre için ⋯ › "Not,
 dinlenme süresi ve hareket ayarları". Isınma setinden sonra en çok 45 saniyedir.
+
+**Set sayısı:** hareketin altındaki − / + ile değişir (programda da yazılabilir). Sıradaki
+harekete geçildikten sonra fikrin değişirse yeşil şeritteki **+ Bir set daha** geri döndürür.
+
+**Hafifletme önerisi:** 3 haftadan uzun aradan sonra ya da tekrarların iki antrenman üst üste
+düştüyse uygulama daha hafif bir kilo önerir ve kutuyu onunla doldurur.
+
+**Plank** gibi süreli hareketler saniyeyle girilir.
+
+**Gece yarısı:** geçse de antrenman başladığı günde sürer.
 
 **Yazım hatası:** alışılmadık bir kilo (30 yerine 300) ya da 50'den çok tekrar girersen
 uygulama kaydetmeden önce sorar.
@@ -128,7 +139,7 @@ puanlarına ve hedef kaslara göre kendiliğinden seçilir; puan verdikçe günc
 Elle değiştirilemezler: programa dokunup **Kopyasını oluştur** de. Kopya "Programlarım"a
 eklenir, istediğin gibi düzenlenir ve asıl program değişse de etkilenmez.
 
-**Programlarım:** kendi programların ve kopyalar. **+** ile yeni program (hareketleri arayıp işaretle, **Kaydet** hep altta; adı boş
+**Programlarım:** kendi programların ve kopyalar. **+** ile yeni program (hareketleri arayıp işaretle, set sayısını seç, **Kaydet** hep altta; adı boş
 bırakırsan "Programım 1" olur); bir programa
 dokununca düzenlenir, kopyalanır ya da silinir.
 

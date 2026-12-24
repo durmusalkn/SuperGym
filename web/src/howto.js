@@ -111,7 +111,7 @@ const HOWTO = {
   'Cable Woodchopper': ['Makara yukarıda, yan dur. Tutamağı karşı dizine doğru çapraz indir, yavaşça dön.', 'Dönüş gövdeden; iki tarafı da yap.'],
   'Ab Wheel': ['Dizlerinin üstünde tekeri önünde tut. Karnın sıkı, öne uzan, geri çek.', 'Belin çökmeden gidebildiğin kadar git.', V],
   'Pallof Press': ['Makara göğüs hizasında, yan dur. Tutamağı göğsünden öne it, bir an bekle, geri çek.', 'Gövdenin dönmesine izin verme; iki tarafı da yap.'],
-  Plank: ['Dirseklerin omzunun altında, vücut düz. Karnını ve kalçanı sıkarak bekle.', 'Belin çökerse süreyi kısalt. Süreyi dakika olarak yaz (30 saniye 0,5).'],
+  Plank: ['Dirseklerin omzunun altında, vücut düz. Karnını ve kalçanı sıkarak bekle.', 'Belin çökerse süreyi kısalt.'],
 
   // Kardiyo
   'Koşu Bandı': ['Yavaş yürüyerek başla, birkaç dakikada hızını artır. Sonda yine yavaşla.', 'Tutamaklara asılma; acil durdurma klipsini tak.'],

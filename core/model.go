@@ -3,6 +3,7 @@ package core
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"sort"
@@ -48,6 +49,7 @@ type Item struct {
 	Note       string `json:"note,omitempty"`
 	LinkNext   bool   `json:"linkNext,omitempty"` // sonraki hareketle süperset
 	Closed     bool   `json:"closed,omitempty"`   // planlanan setler bitmeden yeterli sayıldı (hareket değiştirildi)
+	Target     int    `json:"target,omitempty"`   // bugün planlanan set sayısı (0: geçmişe göre)
 }
 
 // Workout, bir günün antrenmanıdır. Her gün için en fazla bir antrenman olur.
@@ -69,8 +71,10 @@ type Template struct {
 	ID          string   `json:"id"`
 	Name        string   `json:"name"`
 	ExerciseIDs []string `json:"exerciseIds"`
-	Builtin     string   `json:"builtin,omitempty"`
-	ForkOf      string   `json:"forkOf,omitempty"`
+	// Harekete göre set sayısı; yazmayan hareketlerde geçen seferkiler kadar.
+	Sets    map[string]int `json:"sets,omitempty"`
+	Builtin string         `json:"builtin,omitempty"`
+	ForkOf  string         `json:"forkOf,omitempty"`
 }
 
 // Alarm, haftanın bir günü için antrenmana gitme saatidir. Hazırlık bildirimi bu saatten
@@ -116,7 +120,7 @@ type Data struct {
 
 const (
 	appName       = "SuperGym"
-	schemaVersion = 6
+	schemaVersion = 7
 	dateLayout    = "2006-01-02"
 
 	KindWeight = "weight"
@@ -131,6 +135,7 @@ const (
 	defaultPrepMinutes  = 60
 	defaultSnooze       = 10
 	maxAlarms           = 21
+	maxTarget           = 20
 )
 
 // Groups, kas gruplarıdır. Arayüz de aynı listeyi kullanır.
@@ -328,6 +333,7 @@ func normalize(d *Data) {
 		if t.ExerciseIDs == nil {
 			t.ExerciseIDs = []string{}
 		}
+		maps.DeleteFunc(t.Sets, func(id string, n int) bool { return n == 0 || !slices.Contains(t.ExerciseIDs, id) })
 		if t.ID == "" || seen[t.ID] {
 			t.ID = newID()
 		}
@@ -441,6 +447,9 @@ func validateData(d Data) error {
 			}
 		}
 		for _, it := range w.Items {
+			if it.Target < 0 || it.Target > maxTarget {
+				return fmt.Errorf("%s: planlanan set sayısı en fazla %d olabilir", w.Date, maxTarget)
+			}
 			e, ok := ids[it.ExerciseID]
 			if !ok {
 				return fmt.Errorf("%s antrenmanında bilinmeyen hareket var", w.Date)
@@ -460,6 +469,11 @@ func validateData(d Data) error {
 		for _, id := range t.ExerciseIDs {
 			if _, ok := ids[id]; !ok {
 				return fmt.Errorf("%q programında bilinmeyen hareket var", t.Name)
+			}
+		}
+		for _, n := range t.Sets {
+			if n < 1 || n > maxTarget {
+				return fmt.Errorf("%q programında set sayısı 1 ile %d arasında olmalı", t.Name, maxTarget)
 			}
 		}
 	}

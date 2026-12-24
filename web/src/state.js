@@ -1,4 +1,5 @@
 // Uygulamanın verisi ve Go sunucusuyla konuşma.
+import { today, addDays, parseDate, num } from './util.js'
 import { isBodyweightName } from './howto.js'
 
 // Go sunucusunun her açılışta ürettiği anahtar, sayfa adresinde (?t=...) gelir.
@@ -90,6 +91,20 @@ export function workoutMinutes(w) {
 
 // Antrenmana gidilen günler (en az bir set girilmiş).
 export const attendedDates = () => new Set(state.data.workouts.filter(hasSets).map((w) => w.date))
+
+// Şu an çalışılan gün: normalde bugün. Gece yarısını geçen antrenman başladığı güne aittir:
+// dünkü antrenman bitirilmediyse ve son setinden 4 saat geçmediyse dün sayılır.
+export const RESUME_MS = 4 * 3600e3
+export function currentDay() {
+  const t = today()
+  const started = findWorkout(t)
+  if (started && hasSets(started)) return t
+  const y = findWorkout(addDays(t, -1))
+  return y && !y.done && y.end && hasSets(y) && Date.now() - new Date(y.end) < RESUME_MS ? y.date : t
+}
+
+// Süreyle yapılan duruş hareketi (Plank): kardiyo değildir, saniyeyle girilir.
+export const isTimed = (ex) => ex.kind === 'cardio' && ex.group !== 'Kardiyo'
 
 // Isınma setleri rekora, hacme, grafiğe ve "geçen sefer"e sayılmaz.
 export const workSets = (sets) => sets.filter((s) => !s.warmup)
@@ -202,6 +217,25 @@ export function records(exId, exceptDate) {
   return r
 }
 
+// Kiloyu hafifletme önerisi: 3 haftadan uzun aradan sonra ya da aynı kiloda üst üste iki
+// antrenman tekrar düştüyse. Gerekmiyorsa null.
+function lighter(ex, date, last, top) {
+  if (!top) return null
+  const reduce = (rate, why) => {
+    const step = weightStep(ex, top * rate - 0.01)
+    const weight = Math.round(Math.min(Math.round((top * rate) / step) * step, top - step) * 100) / 100
+    return weight > 0 ? { weight, reps: last.sets[0].reps || 0, lighter: true, text: `${why}: ${num(weight)} kg ile başla` } : null
+  }
+  const days = Math.round((parseDate(date) - parseDate(last.date)) / 86400000)
+  if (days >= 21) return reduce(days > 42 ? 0.8 : 0.9, `${days} gün ara verdin`)
+  const recent = history(ex.id)
+    .filter((x) => x.date < date)
+    .slice(-3)
+  if (recent.length < 3 || recent.some((x) => Math.max(...x.sets.map((s) => s.weight || 0)) !== top)) return null
+  const [a, b, c] = recent.map((x) => x.sets.reduce((n, s) => n + (s.reps || 0), 0) / x.sets.length)
+  return a > b && b > c && a - c >= 2 ? reduce(0.9, 'Son antrenmanlarda tekrarın düştü') : null
+}
+
 // Artırma önerisi (çift aşamalı ilerleme): geçen sefer en ağır ağırlıktaki tüm setlerde
 // hedef aralığın üst sınırına ulaşıldıysa ağırlığı artır, ulaşılmadıysa aynı ağırlıkla
 // tekrarları artır. Ağırlık hareketi değilse ya da geçmiş yoksa null.
@@ -212,6 +246,8 @@ export function suggestion(ex, date) {
   const [repMin, repMax] = repRange(ex, date)
   const top = Math.max(...last.sets.map((s) => s.weight || 0))
   const topSets = last.sets.filter((s) => (s.weight || 0) === top)
+  const easier = lighter(ex, date, last, top)
+  if (easier) return easier
   const allDone = topSets.every((s) => (s.reps || 0) >= repMax)
   if (!top) {
     return allDone ? { weight: 0, reps: repMax, increase: true, text: `Tüm setlerde ${repMax}+ tekrar yaptın: ağırlık eklemeyi dene.` } : null
@@ -220,11 +256,13 @@ export function suggestion(ex, date) {
     const weight = Math.round((top + weightStep(ex, top)) * 100) / 100
     return { weight, reps: repMin, increase: true, text: `${weight.toLocaleString('tr-TR')} kg dene (geçen sefer tüm setlerde ${repMax}+ tekrar)` }
   }
+  // Bütün setler üst sınırda değil: aynı kiloda bir tekrar fazlası denenir (goal).
   const reps = Math.min(repMax, Math.max(...topSets.map((s) => s.reps || 0)) + 1)
   return {
     weight: top,
     reps,
     increase: false,
-    text: `${top.toLocaleString('tr-TR')} kg ile devam: hedef her sette ${repMax} tekrar`,
+    goal: repMax,
+    text: `${num(top)} kg ile devam: bir tekrar fazla dene, hedef her sette ${repMax}`,
   }
 }

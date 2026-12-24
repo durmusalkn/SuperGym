@@ -161,10 +161,12 @@ Hepsi arayüzde, kayıtlı veriden her seferinde yeniden hesaplanır (ayrıca sa
 | Hacim | `Σ tekrar × kilo` (asıl setler) | `volume` |
 | Rekor | En ağır set (kardiyoda en uzun mesafe); istenirse belirli bir gün hariç | `records` |
 | Artırma önerisi | Aşağıda | `suggestion` |
-| Planlanan set sayısı | Son üç yapılıştaki asıl set sayısının ortancası; tek yapılışta en az 3, geçmiş yoksa 3 (kardiyoda en az 1). Karttaki "1/3" ve üstteki çubuk buna göredir. | `planned`, `finished` (log.js) |
+| Planlanan set sayısı | Antrenmanda (`target`) ya da programda (`sets`) yazılan; yoksa son üç yapılıştaki asıl set sayısının ortancası; tek yapılışta en az 3, geçmiş yoksa 3 (kardiyoda en az 1). Karttaki "1/3" ve üstteki çubuk buna göredir. | `planned`, `finished` (log.js) |
 | Sıradaki program | Kendi programı olan (hiç denememiş ya da son 5 antrenmanda kullanmış) için yalnızca kendi programlarından. Son programdan sonra geçmişte hangisi yapıldıysa o; ilk turda ya da aynı program tekrarlandıysa hazır sıra (Push › Pull › Legs, Upper › Lower); yoksa en uzun süredir yapılmayan. Eski antrenmanın programı, hareketlerin en az yarısı ortaksa tahmin edilir. | `programPlan`, `templateOf` (state.js) |
 | Alışılmadık set | 50'den çok tekrar; en iyi kilonun 1,6 katından ve 20 kg fazlasından büyük kilo; geçmiş yoksa 180 kg (tek eklemli ve vücut ağırlığında 100) üstü. Kaydetmeden önce sorulur. | `oddSet` (log.js) |
 | Vücut ağırlığı hareketi | `howto.js`'te işaretli ya da hiç kilo girilmemiş | `isBodyweight` |
+| Çalışılan gün | Bugün; dünkü antrenman bitmediyse ve son setinden 4 saat geçmediyse dün. Açık Antrenman modu gününü ayrıca tutar (`pinned`). | `currentDay` (state.js), `sessionDay` (session.js) |
+| Süreli hareket | Kardiyo türünde ama Kardiyo grubunda olmayan (Plank). Dakika olarak saklanır, saniyeyle girilir. | `isTimed` |
 | Gidilen gün | En az bir set girilmiş gün (ısınma dahil) | `attendedDates` |
 | Hafta serisi | Bu haftadan geriye, en az bir gün gidilen art arda haftalar. Bu hafta henüz boşsa seriyi bozmaz, geçen haftadan sayılır. Haftalar pazartesi başlar. | `stats` (calendar.js), `NativeState.streakWeeks` (Java) |
 | Antrenman süresi | İlk setin saati (`start`) ile son setin saati (`end`) arası. Yalnızca bugünün antrenmanına set eklenirken tutulur. | `workoutMinutes` |
@@ -177,6 +179,10 @@ kilodaki** setlere bakılır:
 
 - Hepsi `repMax`'a ulaştıysa → **kiloyu artır**: `en ağır + increment`, hedef `repMin` tekrar.
 - Ulaşmadıysa → **aynı kilo**, hedef en iyi tekrarın bir fazlası (en çok `repMax`).
+- **Hafifletme** (`lighter`): son yapılıştan 21 gün geçtiyse %90, 42 günden çoksa %80; ya da
+  aynı kiloda son üç antrenmanda ortalama tekrar sürekli düştüyse (en az 2) %90.
+- Aynı kiloda devam ederken geçen seferin bir fazlası düğmelerde "hedef" diye işaretlenir
+  (`goalReps`); kutuya yazılmaz.
 - Vücut ağırlığıyla yapılan hareketlerde (kilo 0) tüm setler `repMax`'a ulaştıysa
   "ağırlık eklemeyi dene" denir.
 
@@ -196,6 +202,8 @@ Aralık ayarı varsayılansa (8–12) ama son 4 yapılışın çoğunda ortanca 
 
 ### Set tamamlanınca ne olur? (`addSet`, log.js; `complete`, session.js)
 
+0. Aynı dokunuşun tekrarı atılır (Antrenman modunda 700 ms, listede 350 ms). Tekrar
+   düğmesinde parmak değdiği andaki sayı kaydolur.
 1. Set eklenir; bugünse antrenmanın başlangıç/bitiş saati güncellenir.
 2. Önceki günlerin rekoru geçildiyse (ısınma değilse, hareket ilk kez yapılmıyorsa)
    "Yeni rekor" mesajı çıkar.

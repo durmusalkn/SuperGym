@@ -246,11 +246,12 @@ function viewBuiltin(t) {
 }
 
 // Program (şablon) ekler/düzenler. t null ise yeni program. exerciseIds: başlangıç seçimi.
-export function editTemplate(t, exerciseIds = []) {
+export function editTemplate(t, exerciseIds = [], setCounts = {}) {
   if (t?.builtin) return viewBuiltin(t)
   const isNew = !t
   const source = t?.forkOf ? state.data.templates.find((x) => x.id === t.forkOf) : null
   const chosen = [...(t?.exerciseIds ?? exerciseIds)]
+  const sets = { ...(t?.sets ?? setCounts) }
   const nameInput = input({ value: t?.name ?? '', placeholder: 'Program adı (boş bırakabilirsin)', maxlength: 40 })
   const order = h('div', {})
   const list = h('div', { class: 'space-y-4' })
@@ -269,7 +270,8 @@ export function editTemplate(t, exerciseIds = []) {
                 'li',
                 { class: 'flex items-center gap-2 rounded-2xl bg-zinc-900 px-4 py-2 text-sm' },
                 h('span', { class: 'w-5 text-zinc-500' }, `${i + 1}.`),
-                h('span', { class: 'flex-1' }, e?.name ?? '?'),
+                h('span', { class: 'min-w-0 flex-1' }, e?.name ?? '?'),
+                select({ value: sets[id] || 0, 'aria-label': `${e?.name}: set sayısı`, class: '!w-[5.5rem] shrink-0 !px-2 !py-2 text-sm', onchange: (ev) => (sets[id] = Number(ev.target.value)) }, [[0, 'set: oto'], ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, ...(sets[id] > 10 ? [sets[id]] : [])].map((n) => [n, `${n} set`])]),
                 i > 0 ? miniBtn('↑', () => move(i, -1)) : null,
                 miniBtn('✕', () => toggle(id)),
               )
@@ -324,7 +326,7 @@ export function editTemplate(t, exerciseIds = []) {
   }
 
   async function save() {
-    const body = { name: nameInput.value.trim() || freeName(), exerciseIds: chosen }
+    const body = { name: nameInput.value.trim() || freeName(), exerciseIds: chosen, sets }
     if (!chosen.length) return show('En az bir hareket seçin.', false)
     try {
       if (isNew) await mutate('POST', '/api/templates', body)
@@ -355,7 +357,7 @@ export function editTemplate(t, exerciseIds = []) {
       { class: 'space-y-4' },
       t?.forkOf ? h('p', { class: 'text-xs text-muted' }, `${source ? `"${source.name}"` : 'Başka bir'} programdan kopyalandı; değişikliklerin asıl programı etkilemez.`) : null,
       field('Ad', nameInput),
-      field('Hareketler (sırasıyla)', order),
+      field('Hareketler (sırasıyla)', order, chosen.length || isNew ? 'Set sayısı "oto": geçen seferki kadar, ilk kez 3.' : null),
       isNew ? null : button([icon('copy', 18), ' Kopyasını oluştur'], () => forkTemplate(t), 'secondary', 'flex w-full items-center justify-center gap-1'),
       isNew ? null : button('Programı sil', remove, 'danger', 'w-full'),
       h('h3', { class: 'pt-2 text-sm font-semibold text-zinc-300' }, 'Hareket seç'),

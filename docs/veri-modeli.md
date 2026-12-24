@@ -7,14 +7,14 @@ Dışa aktarılan yedek dosyası da aynı biçimdedir (ek olarak `exportedAt` al
 Tanımlar: `core/model.go`. Doğrulama: `validateData`. Varsayılanlar ve düzeltmeler:
 `normalize`. Sürüm yükseltme: `upgrade`, `migrateV1`.
 
-Şu anki sürüm: **6** (`schemaVersion`).
+Şu anki sürüm: **7** (`schemaVersion`).
 
 ## Dosyanın tamamı (`Data`)
 
 ```json
 {
   "app": "SuperGym",
-  "version": 6,
+  "version": 7,
   "exportedAt": "2026-10-14T18:40:00+03:00",
   "exercises": [ … ],
   "workouts": [ … ],
@@ -117,6 +117,7 @@ Sonradan eklenen alanlar (hepsi isteğe bağlı):
   set ya da hareket eklenince arayüz kaldırır.
 - `templateId`: hangi programla başlandığı (en fazla 64 karakter). Program sonradan silinmiş
   olabilir. "Sırada" önerisi buna bakar.
+- `items[].target`: o gün planlanan set sayısı (0–20; 0 ya da yoksa geçmişe göre).
 - `items[].closed`: planlanan setler bitmeden yeterli sayıldı (hareket başkasıyla değiştirildi).
 
 ## Program (`templates[]`)
@@ -141,6 +142,9 @@ kaslardan bir ağırlık hareketi seçilir: puan (puansız = 3) en önemlisi, ye
 türde (temel/yalıtım) hareket 2,5 puan avantaj alır, 1 puanlı hareket ancak başka seçenek
 yoksa seçilir; eşitlikte hazır listede önce gelen kazanır. Hazır program API'den
 değiştirilemez ve silinemez; `POST /api/templates/{id}/fork` kopyasını oluşturur.
+
+`sets` (isteğe bağlı): hareket ID'sinden set sayısına eşleme (1–20). Programda olmayan
+hareketlerin kaydı atılır; yazmayan harekette set sayısı geçmişe göre belirlenir.
 
 ## Vücut ağırlığı (`bodyWeights[]`)
 
@@ -195,6 +199,7 @@ saklanır, sonra yeni sürüm yazılır.
 | 4 | Hedef kas, puan, hazır programlar ve kopyalar, antrenman alarmları | Hazır listede olup verilerde olmayan hareketler eklenir; `reminderDays`'teki her gün `reminderTime`'da çalan açık bir alarm olur; `prepMinutes` = 60, `snoozeMinutes` = 10. |
 | 5 | Harekete özel dinlenme süresi (`exercises[].restSeconds`) | Değişiklik yok; alan boş kalır, genel ayar kullanılır. |
 | 6 | Antrenmanın programı (`templateId`), bitirildi işareti (`done`), yeterli sayılan hareket (`items[].closed`) | Değişiklik yok; eski antrenmanların programı arayüzde hareketlerinden tahmin edilir. |
+| 7 | Programda harekete göre set sayısı (`templates[].sets`), antrenmanda planlanan set (`items[].target`) | Değişiklik yok; boş kalır, set sayısı geçmişe göre belirlenir. |
 
 **Yeni sürüm eklerken:** `schemaVersion`'ı artır, yeni alanları geriye uyumlu ekle
 (`omitempty`), varsayılanları `normalize`'a ya da `upgrade` içindeki

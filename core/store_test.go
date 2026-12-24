@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -412,6 +413,43 @@ func TestUpgradeV5(t *testing.T) {
 	}
 	if w = d.Workouts[0]; !w.Done || w.TemplateID != "p1" || !w.Items[0].Closed {
 		t.Fatalf("yeni alanlar kaydedilmedi: %+v", w)
+	}
+}
+
+func TestTemplateSets(t *testing.T) {
+	dir := t.TempDir()
+	v6 := `{"app":"SuperGym","version":6,"exercises":[{"id":"x","name":"Squat","group":"Bacak","kind":"weight"}],
+		"workouts":[{"date":"2026-10-14","items":[{"exerciseId":"x","sets":[]}]}],
+		"templates":[{"id":"p","name":"5x5","exerciseIds":["x"]}],"bodyWeights":[],"settings":{"restSeconds":120,"reminderTime":"18:00","snoozeMinutes":10}}`
+	if err := os.WriteFile(filepath.Join(dir, "supergym.json"), []byte(v6), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := OpenStore(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	find := func(d Data, id string) Template {
+		return d.Templates[slices.IndexFunc(d.Templates, func(x Template) bool { return x.ID == id })]
+	}
+	if p := find(s.Data(), "p"); s.Data().Version != schemaVersion || len(p.Sets) != 0 {
+		t.Fatalf("6. sürüm yükseltilmedi: %+v", p)
+	}
+	// Programda olmayan hareketin set sayısı atılır.
+	d, err := s.UpdateTemplate("p", Template{Name: "5x5", ExerciseIDs: []string{"x"}, Sets: map[string]int{"x": 5, "yok": 3}})
+	if err != nil || len(find(d, "p").Sets) != 1 || find(d, "p").Sets["x"] != 5 {
+		t.Fatalf("set sayısı kaydedilmedi: %v", err)
+	}
+	if d, err = s.ForkTemplate("p"); err != nil || d.Templates[len(d.Templates)-1].Sets["x"] != 5 {
+		t.Fatalf("kopyada set sayısı yok: %v", err)
+	}
+	if _, err = s.UpdateTemplate("p", Template{Name: "5x5", ExerciseIDs: []string{"x"}, Sets: map[string]int{"x": 21}}); err == nil {
+		t.Fatal("21 set kabul edildi")
+	}
+	if _, err = s.PutWorkout(Workout{Date: "2026-10-15", Items: []Item{{ExerciseID: "x", Target: 21}}}); err == nil {
+		t.Fatal("21 setlik plan kabul edildi")
+	}
+	if d, err = s.PutWorkout(Workout{Date: "2026-10-15", Items: []Item{{ExerciseID: "x", Target: 5}}}); err != nil || d.Workouts[1].Items[0].Target != 5 {
+		t.Fatalf("planlanan set kaydedilmedi: %v", err)
 	}
 }
 

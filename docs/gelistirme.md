@@ -168,6 +168,7 @@ Bilgisayarda denenemeyen ve yeni bir APK'dan sonra telefonda bakılması gereken
 - [ ] Android 15'te üstteki durum çubuğu ve alttaki gezinme çubuğuyla çakışma yok; klavye açılınca kutular görünür kalıyor.
 - [ ] Dinlenme: ekran kilitliyken bildirimde geri sayım; bitince titreşim ve ses; bildirimdeki "Bitir".
 - [ ] Antrenman modu: ekran kararmıyor; klavye açılınca kilo/tekrar kutusu görünür kalıyor; salonda tek elle "Tamamla" rahat.
+- [ ] Çift dokunma tek set yazıyor (terli parmakla da); 0,7 saniyelik koruma yeterli mi?
 - [ ] İlk dinlenmede bildirim izni isteniyor.
 - [ ] Hatırlatma seçili gün ve saatte geliyor; o gün antrenman girildiyse gelmiyor; telefon yeniden başlayınca da çalışıyor.
 - [ ] Widget ekleniyor, değerler doğru, dokununca uygulama açılıyor.
