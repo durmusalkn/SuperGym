@@ -479,6 +479,42 @@ func TestWorkoutPause(t *testing.T) {
 	}
 }
 
+func TestSecondSession(t *testing.T) {
+	dir := t.TempDir()
+	v8 := `{"app":"SuperGym","version":8,"exercises":[{"id":"x","name":"Squat","group":"Bacak","kind":"weight"}],
+		"workouts":[{"date":"2026-10-14","pause":300,"items":[{"exerciseId":"x","sets":[{"reps":5,"weight":60},{"reps":4,"weight":60}]}]}],
+		"templates":[],"bodyWeights":[],"settings":{"restSeconds":120,"reminderTime":"18:00","snoozeMinutes":10}}`
+	if err := os.WriteFile(filepath.Join(dir, "supergym.json"), []byte(v8), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := OpenStore(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := s.Data().Workouts[0]
+	if s.Data().Version != schemaVersion || w.Pause != 300 || w.EarlierIDs != nil || w.Items[0].Splits != nil {
+		t.Fatalf("8. sürüm yükseltilmedi: %+v", w)
+	}
+	put := func(ids []string, splits []int) error {
+		x := w
+		x.EarlierIDs = ids
+		x.Items = []Item{{ExerciseID: "x", Sets: w.Items[0].Sets, Splits: splits}}
+		_, err := s.PutWorkout(x)
+		return err
+	}
+	if err := put([]string{"a"}, []int{1}); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Data().Workouts[0]; got.EarlierIDs[0] != "a" || got.Items[0].Splits[0] != 1 {
+		t.Fatalf("kaydedilmedi: %+v", got)
+	}
+	for i, err := range []error{put([]string{""}, nil), put(nil, []int{3}), put(nil, []int{2, 1}), put(nil, []int{-1})} {
+		if err == nil {
+			t.Errorf("%d. geçersiz kayıt kabul edildi", i+1)
+		}
+	}
+}
+
 func TestNewFieldsValidation(t *testing.T) {
 	s, _ := newTestStore(t)
 	sq := exerciseID(t, s.Data(), "Squat")

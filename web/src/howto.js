@@ -26,7 +26,7 @@ const HOWTO = {
   Barfiks: ['Barı avuçların karşıya bakacak şekilde, omuzdan geniş tut. Çenen barı geçene kadar çekil, yavaşça in.', 'Sallanma. Zorsa destekli makine ya da lastik kullan.', V],
   'Chin-up': ['Barı avuçların sana bakacak şekilde omuz genişliğinde tut. Çenen barı geçene kadar çekil, yavaşça in.', 'Altta kolların neredeyse düz olsun.', V],
   'Close-Grip Lat Pulldown': ['Dar tutamağı al, göğsün dik. Tutamağı üst göğsüne çek, dirseklerin gövdene yakın olsun.', 'Omuzlarını yukarı kaldırma.'],
-  'Assisted Pull-up (Makine)': ['Dizlerini desteğe koy, barı tut ve çenen barı geçene kadar çekil, yavaşça in.', 'Bu makinede kilo yardım demektir: güçlendikçe kiloyu azalt.'],
+  'Assisted Pull-up (Makine)': ['Dizlerini desteğe koy, barı tut ve çenen barı geçene kadar çekil, yavaşça in.', 'Bu makinede kilo yardım demektir: güçlendikçe kiloyu azalt.', 'yardım'],
   'Straight-Arm Pulldown': ['Makaraya dön, barı omuz hizasında düz kolla tut. Kolları bükmeden uyluğuna indir, yavaşça geri dön.', 'Hareketi triceps ile değil sırtınla başlat.'],
   'Seated Cable Row': ['Dizler hafif bükük, sırtın dik otur. Tutamağı karnına çek, kürek kemiklerini sıkıştır, yavaşça uzat.', 'Belinle ileri geri sallanma.'],
   'Barbell Row': ['Kalçadan öne eğil, sırtın düz, dizler hafif bükük. Barı karnına çek, yavaşça indir.', 'Sırtın yuvarlanıyorsa kilo fazladır.'],
@@ -128,4 +128,6 @@ export function howto(ex) {
   const x = HOWTO[ex.name]
   return x ? { text: x[0], tip: x[1] } : null
 }
+// Kullanıcının kendi eklediği yardımlı makineler adından tanınır.
+export const isAssistedName = (ex) => HOWTO[ex.name]?.[2] === 'yardım' || /assisted|yardımlı|destekli/i.test(ex.name)
 export const isBodyweightName = (ex) => HOWTO[ex.name]?.[2] === V

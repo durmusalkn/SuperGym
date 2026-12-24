@@ -3,7 +3,7 @@
 // 2) Gemini Nano (telefonun içinde, internetsiz; Android köprüsü, bkz. Nano.java)
 // 3) Gemini uygulaması (soru paylaşılır; cevap Gemini uygulamasında kalır)
 import { h, today, addDays, num } from './util.js'
-import { state, api, exercise, hasSets, workSets } from './state.js'
+import { state, api, exercise, hasSets, workSets, isAssisted } from './state.js'
 import { openSheet, card, button, input, sectionTitle, android, show } from './ui.js'
 import { setsSummary } from './log.js'
 
@@ -21,7 +21,7 @@ export function coachPrompt() {
         .map((it) => {
           const ex = exercise(it.exerciseId)
           const sets = workSets(it.sets)
-          return ex && sets.length ? `${ex.name} ${setsSummary(sets, ex.kind === 'cardio')}` : ''
+          return ex && sets.length ? `${ex.name}${isAssisted(ex) ? ' (kilo yardımdır, azı daha zor)' : ''} ${setsSummary(sets, ex.kind === 'cardio')}` : ''
         })
         .filter(Boolean)
       return `- ${w.date}: ${items.join('; ')}`

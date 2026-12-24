@@ -7,14 +7,14 @@ Dışa aktarılan yedek dosyası da aynı biçimdedir (ek olarak `exportedAt` al
 Tanımlar: `core/model.go`. Doğrulama: `validateData`. Varsayılanlar ve düzeltmeler:
 `normalize`. Sürüm yükseltme: `upgrade`, `migrateV1`.
 
-Şu anki sürüm: **8** (`schemaVersion`).
+Şu anki sürüm: **9** (`schemaVersion`).
 
 ## Dosyanın tamamı (`Data`)
 
 ```json
 {
   "app": "SuperGym",
-  "version": 8,
+  "version": 9,
   "exportedAt": "2026-10-14T18:40:00+03:00",
   "exercises": [ … ],
   "workouts": [ … ],
@@ -118,6 +118,10 @@ Sonradan eklenen alanlar (hepsi isteğe bağlı):
 - `templateId`: hangi programla başlandığı (en fazla 64 karakter). Program sonradan silinmiş
   olabilir. "Sırada" önerisi buna bakar.
 - `pause`: aynı gün iki antrenman arasındaki boşluk (dakika, 0–2880); süreye sayılmaz.
+- `earlierIds`: aynı gün daha önce bitirilen programların kimlikleri (en fazla 10); sonuncusu
+  `templateId`'dedir.
+- `items[].splits`: hareket aynı gün yeniden yapıldıysa, sonraki antrenmanların setlerinin
+  başladığı sıralar (artan, set sayısını aşmaz). Örn. `[3]`: ilk 3 set sabah, kalanı akşam.
 - `items[].target`: o gün planlanan set sayısı (0–20; 0 ya da yoksa geçmişe göre).
 - `items[].closed`: planlanan setler bitmeden yeterli sayıldı (hareket başkasıyla değiştirildi).
 
@@ -163,6 +167,7 @@ Her gün en fazla bir kayıt; `kg` 0'dan büyük, en çok 500. Tarihe göre sır
 | `showRpe` | `false` | — | Setlerde zorluk (RPE) kutusu |
 | `backupDays` | 7 | 0–60 | Otomatik yedek aralığı (gün); 0 = kapalı |
 | 8 | Gün içindeki ara (`workouts[].pause`) | Değişiklik yok; boş kalır. |
+| 9 | Aynı günün önceki programları (`earlierIds`) ve bölünen setler (`items[].splits`) | Değişiklik yok; boş kalır. |
 | `lastBackup` | — | tarih | Son başarılı otomatik yedek |
 | `reminderDays` | `[]` | 0–6, sıralı, tekrarsız | Eski sürümün hatırlatma günleri; 4. sürümde alarmlara çevrilip boşaltılır |
 | `reminderTime` | `"18:00"` | `SS:DD` | Uzun ara uyarısının saati |

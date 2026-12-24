@@ -83,6 +83,12 @@ uygulama kaydetmeden önce sorar.
 Set yapmadıysan yeni hareket eskisinin yerine geçer; yaptıysan eskisi o kadarıyla biter,
 yenisi arkasına eklenir. Programın kendisi değişmez.
 
+**Yardımlı makine** (Assisted Pull-up): kilo yardımdır. Güçlendikçe uygulama yardımı azaltmayı
+önerir; rekor en az yardımdır ve bu kilo toplam kiloya katılmaz. Kendi eklediğin harekette
+adda "yardımlı" ya da "destekli" geçmesi yeterlidir.
+
+**Klavye:** tekrarı yazıp Enter'a (Bitti) basmak seti kaydeder; kiloda yalnızca klavyeyi kapatır.
+
 **Vücut ağırlığı:** barfiks, şınav gibi hareketlerde kilo kutusu ek ağırlıktır; boş bırak.
 
 **Sıradaki hareket:** planlanan setler bitince kendiliğinden açılır. Alet doluysa › ile
@@ -95,7 +101,8 @@ yapar ya da geri çevirir; çöp kutusu sorarak siler. Rekor kıran setin numara
 kaldığın harekete dönersin.
 
 **Aynı gün ikinci antrenman:** bitirdikten sonra Bugün ekranındaki **Bir program daha yap**.
-Aradaki bir saatten uzun boşluk süreye sayılmaz.
+Aradaki bir saatten uzun boşluk süreye sayılmaz. Aynı hareketi iki kez yaptıysan iki ayrı
+antrenman sayılır; sonraki planın şişmez.
 
 **Bitiş:** son planlanan set girilince antrenman kendiliğinden biter ve özet açılır: süre, set, toplam kilo ve her hareketin geçen sefere
 göre farkı (kilo, aynıysa tekrar) ya da rekoru. Erken bitirmek için ⋯ › **Antrenmanı bitir**

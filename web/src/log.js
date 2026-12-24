@@ -1,7 +1,7 @@
 // Antrenman kaydının kuralları: planlanan set, sıradaki hareket, set ekleme ve düzeltme.
 // Ekranlar (views/workout.js, views/session.js) bunları kullanır.
 import { longDate, num, parseNum, hoursMinutes, clock, minutesText } from './util.js'
-import { state, exercise, workoutFor, saveWorkout, lastBefore, history, records, volume, workSets, suggestion, workoutMinutes, isBodyweight, isTimed, currentDay, breakMinutes } from './state.js'
+import { state, exercise, workoutFor, saveWorkout, lastBefore, history, records, workSets, suggestion, workoutMinutes, isBodyweight, isTimed, currentDay, breakMinutes, currentSets, isAssisted, itemVolume } from './state.js'
 import { ask, render, show } from './ui.js'
 
 // Her gün için seçili hareketin sırası (yoksa bitmemiş ilk hareket).
@@ -28,7 +28,7 @@ export function summaryText(w) {
   const min = workoutMinutes(w)
   if (min) parts.push(hoursMinutes(min))
   else if (w.start) parts.push(`başlangıç ${clock(w.start)}`)
-  const vol = w.items.reduce((n, it) => n + volume(it.sets), 0)
+  const vol = w.items.reduce((n, it) => n + itemVolume(it), 0)
   if (vol) parts.push(`${num(Math.round(vol))} kg`)
   parts.push(`${sets} set`)
   return parts.join(' · ')
@@ -96,7 +96,9 @@ function nextIndex(date, w, i) {
 // gelir (her sette yeniden düzeltilmesin). Kilo değiştirildiyse bugünkü son set izlenir.
 export function prefill(date, it) {
   const ex = exercise(it.exerciseId)
-  const work = workSets(it.sets)
+  const work = workSets(currentSets(it))
+  // Aynı gün ikinci kez yapılıyorsa ilk set, önceki antrenmanın ilk seti gibi gelir.
+  if (!work.length && it.splits?.length && workSets(it.sets).length) return workSets(it.sets)[0]
   const prev = work[work.length - 1]
   const last = lastBefore(ex.id, date)
   const ref = last?.sets[work.length]
@@ -123,6 +125,7 @@ export function restFor(ex, warmup) {
 export function oddSet(date, ex, set, others = []) {
   if (ex.kind === 'cardio') return ''
   if (set.reps > 50) return `${set.reps} tekrar doğru mu?`
+  if (isAssisted(ex)) return set.weight > 150 ? `${num(set.weight)} kg yardım doğru mu?` : ''
   const best = Math.max(records(ex.id, date).weight, ...workSets(others).map((s) => s.weight || 0))
   const kg = set.weight || 0
   if (!kg && !isBodyweight(ex) && set.reps) return 'Kilo girmedin. Kilosuz mu yaptın?'
@@ -143,7 +146,9 @@ export function addSet(date, i, set) {
     return null
   }
   const rec = records(ex.id, date)
-  const bestToday = Math.max(0, ...workSets(it.sets).map((s) => s.weight || 0))
+  const assisted = isAssisted(ex)
+  const harder = (a, b) => (assisted ? a < b : a > b)
+  const today = workSets(it.sets).map((s) => s.weight || 0)
   it.sets.push(set)
   delete w.done
   // Bugünün antrenmanında süre tutulur: ilk set başlangıç, son set bitiş.
@@ -155,8 +160,8 @@ export function addSet(date, i, set) {
     w.end = now
   }
   saveWorkout(w)
-  if (ex.kind === 'weight' && !set.warmup && rec.sessions && set.weight > rec.weight && set.weight > bestToday) {
-    show(`Yeni rekor! ${ex.name}: ${num(set.weight)} kg`)
+  if (ex.kind === 'weight' && !set.warmup && rec.sessions && harder(set.weight || 0, rec.weight) && today.every((kg) => harder(set.weight || 0, kg))) {
+    show(`Yeni rekor! ${ex.name}: ${num(set.weight)} kg${assisted ? ' yardım' : ''}`)
   }
   const next = set.warmup ? i : nextIndex(date, w, i)
   setActive(date, next < 0 ? i : next)
@@ -195,7 +200,9 @@ export async function removeSet(date, i, j) {
   const ex = exercise(exerciseId)
   if (!(await ask(`${ex.name}: ${setsSummary([sets[j]], ex.kind === 'cardio')} silinsin mi?`))) return
   const w = workoutFor(date)
-  w.items[i].sets.splice(j, 1)
+  const it = w.items[i]
+  it.sets.splice(j, 1)
+  if (it.splits) it.splits = it.splits.map((k) => (k > j ? k - 1 : k))
   saveWorkout(w)
   render()
 }
@@ -255,6 +262,7 @@ export function addTemplate(date, t) {
   if (second) {
     w.items = w.items.filter((it) => it.sets.length)
     for (const it of w.items) if (!finished(date, it)) it.closed = true
+    if (w.templateId) w.earlierIds = [...(w.earlierIds || []), w.templateId].slice(-10)
     w.templateId = t.id
   }
   w.templateId ||= t.id
@@ -265,6 +273,7 @@ export function addTemplate(date, t) {
     // Hareket iki programda da varsa ikinci programın setleri üstüne eklenir.
     if (same && second) {
       delete same.closed
+      same.splits = [...(same.splits || []), same.sets.length]
       same.target = Math.min(20, workSets(same.sets).length + (t.sets?.[id] || planned(date, { exerciseId: id, sets: [] })))
     }
     if (ex && !ex.archived && !same) w.items.push(t.sets?.[id] ? { exerciseId: id, sets: [], target: t.sets[id] } : { exerciseId: id, sets: [] })
@@ -333,8 +342,9 @@ export function setTarget(date, i, n) {
 // Sıradaki sette denenecek tekrar: geçen seferin aynı setinden bir fazla (üst sınıra kadar).
 export function goalReps(date, it) {
   const ex = exercise(it.exerciseId)
+  if (it.splits?.length && !workSets(currentSets(it)).length) return 0
   const tip = suggestion(ex, date)
-  const ref = lastBefore(ex.id, date)?.sets[workSets(it.sets).length]
+  const ref = lastBefore(ex.id, date)?.sets[workSets(currentSets(it)).length]
   const p = prefill(date, it)
   if (!tip?.goal || !ref || (ref.weight || 0) !== (p.weight || 0)) return 0
   const goal = Math.min(tip.goal, ref.reps + 1)

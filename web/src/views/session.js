@@ -1,7 +1,7 @@
 // Antrenman modu: her seferinde tek hareket. Kilo, tekrar ve "Tamamla" ekranın altında hep
 // aynı yerde durur; dinlenme ekranı kaplamaz, üstlerinde bir şerit olarak görünür.
 import { h, today, num, hoursMinutes, minutesText } from '../util.js'
-import { exercise, workoutFor, saveWorkout, lastBefore, records, volume, workSets, workoutMinutes, weightStep, isBodyweight, currentDay, breakMinutes, RESUME_MS } from '../state.js'
+import { exercise, workoutFor, saveWorkout, lastBefore, records, itemVolume, currentSets, isAssisted, workSets, workoutMinutes, weightStep, isBodyweight, currentDay, breakMinutes, RESUME_MS } from '../state.js'
 import { go, render, button, icon, roundBtn } from '../ui.js'
 import { pickExercise } from '../sheets.js'
 import { startRest, stopRest, restStrip } from '../timer.js'
@@ -110,7 +110,7 @@ export function sessionView() {
     ),
     h(
       'div',
-      { id: 'active-item', 'aria-label': ex.name, class: 'min-h-20 flex-1 overflow-y-auto py-3' },
+      { id: 'active-item', 'aria-label': ex.name, class: 'min-h-20 flex-1 overflow-y-auto py-3 [@media(max-height:520px)]:min-h-0' },
       h(
         'div',
         { class: 'flex items-center gap-1' },
@@ -231,14 +231,15 @@ function fixLast(date) {
   }
   return h(
     'div',
-    { class: 'px-2 pb-2 pt-1' },
+    // Klavye açıkken yer kalmaz: yalnızca süre görünür, "Tamamla" ekranda kalır.
+    { class: 'px-2 pb-2 pt-1 [@media(max-height:520px)]:hidden' },
     h(
       'div',
       { class: 'flex items-center gap-2' },
       h('p', { class: 'min-w-0 flex-1 truncate px-1 pb-0.5 text-xs text-[#3f6a61]' }, `Az önce: ${ex.name}${s.warmup ? ', ısınma' : ''}`),
       moreSet(date),
     ),
-    h('div', { class: 'flex gap-3' }, isBodyweight(ex) && !s.weight ? null : part('weight', weightStep(ex, (s.weight || 0) - 0.01), weightStep(ex, s.weight), 0, 'kg', 'kilosunu'), part('reps', 1, 1, 1, 'tekrar', 'tekrarını')),
+    h('div', { class: 'flex gap-3' }, isBodyweight(ex) && !s.weight ? null : part('weight', weightStep(ex, (s.weight || 0) - 0.01), weightStep(ex, s.weight), 0, isAssisted(ex) ? 'kg yardım' : 'kg', 'kilosunu'), part('reps', 1, 1, 1, 'tekrar', 'tekrarını')),
   )
 }
 
@@ -248,7 +249,7 @@ function summaryView(date, w) {
   const done = w.items.filter((it) => it.sets.length)
   const missing = w.items.map((it, k) => [it, k]).filter(([it]) => !finished(date, it))
   const sets = w.items.reduce((n, it) => n + workSets(it.sets).length, 0)
-  const vol = Math.round(w.items.reduce((n, it) => n + volume(it.sets), 0))
+  const vol = Math.round(w.items.reduce((n, it) => n + itemVolume(it), 0))
   const stat = (value, label) => h('div', { class: 'rounded-[20px] bg-surface p-3 text-center' }, h('p', { class: 'text-xl font-extrabold tabular-nums' }, value), h('p', { class: 'text-xs text-muted' }, label))
   const note = h('textarea', {
     rows: 2,
@@ -341,7 +342,12 @@ function compareText(ex, work, last, rec) {
     }
     return ['aynı', false]
   }
-  if (top(work) > rec.weight) return [`Rekor ${num(top(work))} kg`, true]
+  if (isAssisted(ex)) {
+    const least = (sets) => Math.min(...sets.map((s) => s.weight || 0))
+    const kg = least(work) - least(last.sets)
+    if (least(work) < rec.weight) return [least(work) ? `Rekor: ${num(least(work))} kg yardım` : 'Rekor: yardımsız', true]
+    if (kg) return [`${num(Math.abs(kg))} kg ${kg < 0 ? 'daha az' : 'daha çok'} yardım`, kg < 0]
+  } else if (top(work) > rec.weight) return [`Rekor ${num(top(work))} kg`, true]
   const kg = top(work) - top(last.sets)
   if (kg) return [`${num(Math.abs(kg))} kg ${kg > 0 ? 'daha ağır' : 'daha hafif'}`, kg > 0]
   const reps = total(work, 'reps') - total(last.sets, 'reps')
@@ -351,7 +357,9 @@ function compareText(ex, work, last, rec) {
 function resultRow(date, it, k, compared) {
   const ex = exercise(it.exerciseId)
   const work = workSets(it.sets)
-  const [text, good] = compared && work.length ? compareText(ex, work, lastBefore(ex.id, date), records(ex.id, date)) : ['', false]
+  // Aynı gün ikinci kez yapıldıysa karşılaştırma son antrenmanla yapılır.
+  const latest = workSets(currentSets(it))
+  const [text, good] = compared && work.length ? compareText(ex, latest.length ? latest : work, lastBefore(ex.id, date), records(ex.id, date)) : ['', false]
   return h(
     'button',
     { type: 'button', class: 'flex w-full items-center gap-3 rounded-[18px] bg-surface px-4 py-3 text-left active:bg-line', onclick: () => select(date, k) },

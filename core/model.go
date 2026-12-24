@@ -50,6 +50,8 @@ type Item struct {
 	LinkNext   bool   `json:"linkNext,omitempty"` // sonraki hareketle süperset
 	Closed     bool   `json:"closed,omitempty"`   // planlanan setler bitmeden yeterli sayıldı (hareket değiştirildi)
 	Target     int    `json:"target,omitempty"`   // bugün planlanan set sayısı (0: geçmişe göre)
+	// Aynı gün ikinci kez yapıldıysa, sonraki antrenmanların setlerinin başladığı sıralar.
+	Splits []int `json:"splits,omitempty"`
 }
 
 // Workout, bir günün antrenmanıdır. Her gün için en fazla bir antrenman olur.
@@ -64,6 +66,8 @@ type Workout struct {
 	Pause int `json:"pause,omitempty"`
 	// Hangi programla başlandı; program sonradan silinmiş olabilir.
 	TemplateID string `json:"templateId,omitempty"`
+	// Aynı gün daha önce bitirilen programlar.
+	EarlierIDs []string `json:"earlierIds,omitempty"`
 }
 
 // Template, programdır (örn. "Push"): seçilince hareketleri antrenmana eklenir.
@@ -122,7 +126,7 @@ type Data struct {
 
 const (
 	appName       = "SuperGym"
-	schemaVersion = 8
+	schemaVersion = 9
 	dateLayout    = "2006-01-02"
 
 	KindWeight = "weight"
@@ -443,6 +447,9 @@ func validateData(d Data) error {
 			return fmt.Errorf("%s için iki antrenman var", w.Date)
 		}
 		dates[w.Date] = true
+		if len(w.EarlierIDs) > 10 || slices.ContainsFunc(w.EarlierIDs, func(id string) bool { return id == "" || len(id) > 64 }) {
+			return fmt.Errorf("%s: program kimliği geçersiz", w.Date)
+		}
 		if w.Pause < 0 || w.Pause > 48*60 {
 			return fmt.Errorf("%s: ara süresi geçersiz", w.Date)
 		}
@@ -452,6 +459,9 @@ func validateData(d Data) error {
 			}
 		}
 		for _, it := range w.Items {
+			if !slices.IsSorted(it.Splits) || len(it.Splits) > 0 && (it.Splits[0] < 0 || it.Splits[len(it.Splits)-1] > len(it.Sets)) {
+				return fmt.Errorf("%s: set bölümleri geçersiz", w.Date)
+			}
 			if it.Target < 0 || it.Target > maxTarget {
 				return fmt.Errorf("%s: planlanan set sayısı en fazla %d olabilir", w.Date, maxTarget)
 			}

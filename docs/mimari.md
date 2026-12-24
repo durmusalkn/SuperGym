@@ -166,6 +166,8 @@ Hepsi arayüzde, kayıtlı veriden her seferinde yeniden hesaplanır (ayrıca sa
 | Alışılmadık set | 50'den çok tekrar; en iyi kilonun 1,6 katından ve 20 kg fazlasından büyük kilo; geçmiş yoksa 180 kg (tek eklemli ve vücut ağırlığında 100) üstü. Kaydetmeden önce sorulur. | `oddSet` (log.js) |
 | Vücut ağırlığı hareketi | `howto.js`'te işaretli ya da hiç kilo girilmemiş | `isBodyweight` |
 | Çalışılan gün | Bugün; dünkü antrenman bitmediyse ve son setinden 4 saat geçmediyse dün. Açık Antrenman modu gününü ayrıca tutar (`pinned`). | `currentDay` (state.js), `sessionDay` (session.js) |
+| Yardımlı makine | Hazır listede işaretli ya da adında yardımlı/destekli/assisted geçen. Öneri kiloyu azaltır, rekor en düşük kilodur, hacme girmez. | `isAssisted`, `itemVolume` |
+| Gün içi antrenmanlar | `splits` ile bölünen setler geçmişte ayrı antrenman sayılır. | `itemParts`, `history` |
 | Süreli hareket | Kardiyo türünde ama Kardiyo grubunda olmayan (Plank). Dakika olarak saklanır, saniyeyle girilir. | `isTimed` |
 | Gidilen gün | En az bir set girilmiş gün (ısınma dahil) | `attendedDates` |
 | Hafta serisi | Bu haftadan geriye, en az bir gün gidilen art arda haftalar. Bu hafta henüz boşsa seriyi bozmaz, geçen haftadan sayılır. Haftalar pazartesi başlar. | `stats` (calendar.js), `NativeState.streakWeeks` (Java) |

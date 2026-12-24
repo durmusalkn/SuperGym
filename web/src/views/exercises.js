@@ -1,6 +1,6 @@
 // Hareketler sekmesi: hareket listesi, puanlar ve arşiv.
 import { h, today, num, parseDate, GROUPS, groupColor } from '../util.js'
-import { state, mutate, records, history } from '../state.js'
+import { state, mutate, records, history, isAssisted } from '../state.js'
 import { render, show, button, icon, stars } from '../ui.js'
 import { searchExercises } from '../search.js'
 import { editExercise, rateExercises } from '../sheets.js'
@@ -112,7 +112,7 @@ function row(e) {
   const hist = history(e.id)
   const last = hist[hist.length - 1]
   const cardio = e.kind === 'cardio'
-  const right = cardio ? (rec.km ? `${num(rec.km)} km` : '') : rec.weight ? `${num(rec.weight)} kg` : ''
+  const right = cardio ? (rec.km ? `${num(rec.km)} km` : '') : rec.weight ? `${num(rec.weight)} kg${isAssisted(e) ? ' yardım' : ''}` : ''
   const meta = [e.muscle, cardio ? 'kardiyo' : `${e.repMin || 8}–${e.repMax || 12} tekrar`, last ? since(last.date) : 'henüz yapılmadı'].filter(Boolean).join(', ')
   return h(
     'button',

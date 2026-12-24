@@ -1,7 +1,7 @@
 // Takvim: ayın günleri haftalara dizili; gidilen günler dolu. Altında seri ve ayın
 // antrenmanları.
 import { h, today, ymd, parseDate, addDays, weekStart, WEEKDAYS, WEEKDAYS_SHORT, MONTHS, num, hoursMinutes } from '../util.js'
-import { state, exercise, attendedDates, hasSets, volume, workoutMinutes } from '../state.js'
+import { state, exercise, attendedDates, hasSets, itemVolume, workoutMinutes } from '../state.js'
 import { go, roundBtn, empty, sectionTitle } from '../ui.js'
 
 // Bir antrenmanda çalışılan kas grupları (sırayla, tekrarsız).
@@ -96,7 +96,7 @@ export function calendarView(arg) {
           { class: 'space-y-2', 'aria-label': 'Bu ayın antrenmanları' },
           list.map((w) => {
             const groups = groupsOf(w)
-            const vol = w.items.reduce((n, it) => n + volume(it.sets), 0)
+            const vol = w.items.reduce((n, it) => n + itemVolume(it), 0)
             const min = workoutMinutes(w)
             const d = parseDate(w.date)
             return h(

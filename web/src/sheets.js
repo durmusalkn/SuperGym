@@ -1,6 +1,6 @@
 // Alttan açılan paneller: hareket seçme, hareket düzenleme, program düzenleme.
 import { h, GROUPS, MUSCLES, num, parseNum, REST_OPTIONS, restLabel } from './util.js'
-import { state, mutate, activeExercises, history, records, exercise } from './state.js'
+import { state, mutate, activeExercises, history, records, exercise, isAssisted } from './state.js'
 import { searchExercises } from './search.js'
 import { ask, openSheet, closeSheet, show, groupDot, button, input, select, go, render, stars, icon } from './ui.js'
 
@@ -209,7 +209,7 @@ export function editExercise(ex, { name = '', onCreated, near = null } = {}) {
             'div',
             { class: 'rounded-[22px] bg-zinc-900 p-3 text-sm text-zinc-300' },
             `${rec.sessions} antrenmanda yapıldı`,
-            ex.kind === 'weight' && rec.weight ? ` · rekor ${num(rec.weight)} kg` : '',
+            ex.kind === 'weight' && rec.weight ? ` · ${isAssisted(ex) ? 'en az yardım' : 'rekor'} ${num(rec.weight)} kg` : '',
             ex.kind === 'cardio' && rec.km ? ` · en uzun ${num(rec.km)} km` : '',
             h('div', { class: 'mt-2' }, button('İlerlemeyi gör', () => closeSheet(() => go(`#/ilerleme/${ex.id}`)), 'secondary', 'w-full')),
           )

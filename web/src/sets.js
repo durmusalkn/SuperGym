@@ -1,6 +1,6 @@
 // Set girme ve düzeltme parçaları: Antrenman modu ile geçmiş günlerin listesi ortak kullanır.
 import { h, num, shortDate, parseNum } from './util.js'
-import { state, exercise, workoutFor, records, workSets, suggestion, lastBefore, history, isBodyweight, isTimed, weightStep, activeExercises } from './state.js'
+import { state, exercise, workoutFor, records, workSets, suggestion, lastBefore, history, isBodyweight, isTimed, isAssisted, weightStep, activeExercises } from './state.js'
 import { ask, openSheet, closeSheet, render, icon } from './ui.js'
 import { editExercise, pickExercise } from './sheets.js'
 import { howto } from './howto.js'
@@ -34,6 +34,9 @@ function stepper(value, step, unit, label, { integer = false, big = false, oncha
   }
   inp.onchange = () => set(get())
   const by = (sign) => sign * (typeof step === 'function' ? step(sign < 0 ? get() - 0.01 : get()) : step)
+  // Enter: yazma bitti, klavye kapanır (tekrar kutusunda set de kaydolur, bkz. repRow).
+  inp.setAttribute('enterkeyhint', 'done')
+  inp.onkeydown = (ev) => ev.key === 'Enter' && inp.blur()
   const btn = (text, sign, aria) =>
     h(
       'button',
@@ -63,7 +66,14 @@ function repRow(value, big, { goal, onchange, onPick }) {
       onchange()
       paint()
     },
+    enterkeyhint: 'done',
     onchange: () => (inp.value = field(get())),
+    onkeydown: (ev) => {
+      if (ev.key !== 'Enter') return
+      const n = get()
+      inp.blur()
+      if (n) onPick(n)
+    },
   })
   const get = () => Math.round(parseNum(inp.value))
   // Basılan sayı, parmak değdiği andaki sayıdır: kutudan çıkınca ya da ekran yenilenince
@@ -138,7 +148,7 @@ function holdable(step) {
 }
 
 // Vücut ağırlığıyla yapılan harekette kilo kutusu ek ağırlıktır.
-const weightUnit = (ex) => (isBodyweight(ex) ? (v) => (v ? 'kg ek ağırlık' : 'vücut ağırlığı') : 'kg')
+const weightUnit = (ex) => (isAssisted(ex) ? 'kg yardım' : isBodyweight(ex) ? (v) => (v ? 'kg ek ağırlık' : 'vücut ağırlığı') : 'kg')
 
 // Aynı dokunuş iki kez algılanırsa (çift dokunma) ikinci set yazılmasın.
 let savedAt = -1e9
@@ -228,6 +238,7 @@ export function setEntry(date, i, { big = false, onDone }) {
 
 // İlk kez yapılan harekette başlangıç kiloları.
 function startWeights(ex) {
+  if (isAssisted(ex)) return [50, 40, 30, 20, 10]
   if (ex.group === 'Omuz' || /goblet|bulgarian|lunge|kettlebell/i.test(ex.name)) return [5, 10, 15, 20, 30]
   if (/dumbbell/i.test(ex.name)) return [5, 7.5, 10, 12.5, 15]
   if (!ex.compound) return [2.5, 5, 10, 15, 20]
@@ -255,7 +266,7 @@ export function starter(date, i, entry) {
   return h(
     'div',
     { class: 'mt-3 rounded-[20px] bg-line p-3' },
-    h('p', { class: 'text-sm' }, isTimed(ex) ? 'Ne kadar durabildiğini seç, sonra Tamamla.' : cardio ? 'Süreyi seç, istersen mesafeyi de yaz.' : body ? 'Bitirince aşağıda yaptığın tekrara dokun, set kaydolur.' : 'Kiloyu seç, seti yap, sonra aşağıda yaptığın tekrara dokun. Emin değilsen en hafifiyle başla.'),
+    h('p', { class: 'text-sm' }, isTimed(ex) ? 'Ne kadar durabildiğini seç, sonra Tamamla.' : cardio ? 'Süreyi seç, istersen mesafeyi de yaz.' : body ? 'Bitirince aşağıda yaptığın tekrara dokun, set kaydolur.' : isAssisted(ex) ? 'Bu makinede kilo yardımdır: çoksa kolay. Emin değilsen en çok yardımla başla.' : 'Kiloyu seç, seti yap, sonra aşağıda yaptığın tekrara dokun. Emin değilsen en hafifiyle başla.'),
     isTimed(ex) ? chips('Sık kullanılan süreler', [20, 30, 45, 60, 90], 'sn', entry.setWeight) : cardio ? chips('Sık kullanılan süreler', [5, 10, 15, 20, 30], 'dk', entry.setWeight) : body ? null : chips('Sık kullanılan kilolar', startWeights(ex), 'kg', entry.setWeight),
   )
 }
@@ -350,8 +361,10 @@ export function setRows(date, i, box = 'bg-surface') {
   let prIndex = -1
   if (!cardio && rec.sessions) {
     let best = rec.weight
+    const assisted = isAssisted(ex)
     it.sets.forEach((s, j) => {
-      if (!s.warmup && (s.weight || 0) > best) [best, prIndex] = [s.weight, j]
+      const kg = s.weight || 0
+      if (!s.warmup && (assisted ? kg < best : kg > best)) [best, prIndex] = [kg, j]
     })
   }
 
@@ -419,7 +432,7 @@ function cellInput(value, mode, label, box, onchange, unit = true) {
 export function hints(date, it, ex) {
   const tip = suggestion(ex, date)
   const rec = records(ex.id, date)
-  const text = tip && !workSets(it.sets).length ? tip.text : ex.kind !== 'cardio' && rec.weight ? `Rekor ${num(rec.weight)} kg, ${shortDate(rec.weightDate)}` : ''
+  const text = tip && !workSets(it.sets).length ? tip.text : ex.kind !== 'cardio' && rec.weight ? `${isAssisted(ex) ? 'En az yardım' : 'Rekor'} ${num(rec.weight)} kg, ${shortDate(rec.weightDate)}` : ''
   return [
     text ? h('p', { class: `mt-1 text-sm ${tip?.lighter && !workSets(it.sets).length ? 'font-bold text-mint' : tip?.increase && !workSets(it.sets).length ? 'font-bold text-coral' : 'text-muted'}` }, text) : null,
     ex.note

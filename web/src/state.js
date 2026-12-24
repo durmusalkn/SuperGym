@@ -1,6 +1,6 @@
 // Uygulamanın verisi ve Go sunucusuyla konuşma.
 import { today, addDays, parseDate, num } from './util.js'
-import { isBodyweightName } from './howto.js'
+import { isBodyweightName, isAssistedName } from './howto.js'
 
 // Go sunucusunun her açılışta ürettiği anahtar, sayfa adresinde (?t=...) gelir.
 const token = new URLSearchParams(location.search).get('t') || ''
@@ -78,7 +78,7 @@ export function saveWorkout(w) {
     list.sort((a, b) => a.date.localeCompare(b.date))
   }
   state.data.workouts = list
-  return mutate('PUT', `/api/workouts/${w.date}`, { items: w.items, note: w.note || '', start: w.start || '', end: w.end || '', done: !!w.done, templateId: w.templateId || '', pause: w.pause || 0 })
+  return mutate('PUT', `/api/workouts/${w.date}`, { items: w.items, note: w.note || '', start: w.start || '', end: w.end || '', done: !!w.done, templateId: w.templateId || '', pause: w.pause || 0, earlierIds: w.earlierIds || [] })
 }
 
 export const hasSets = (w) => w.items.some((it) => it.sets.length > 0)
@@ -115,13 +115,28 @@ export const isTimed = (ex) => ex.kind === 'cardio' && ex.group !== 'Kardiyo'
 // Isınma setleri rekora, hacme, grafiğe ve "geçen sefer"e sayılmaz.
 export const workSets = (sets) => sets.filter((s) => !s.warmup)
 
+// Hareketin setleri, gün içindeki antrenmanlara bölünmüş (çoğunlukla tek parça).
+export function itemParts(it) {
+  const cuts = [0, ...(it.splits || []), it.sets.length]
+  return cuts.slice(1).map((end, k) => it.sets.slice(cuts[k], end))
+}
+// Şu anki (son) antrenmanın setleri.
+export const currentSets = (it) => itemParts(it).at(-1)
+
+// Yardımlı makine: kilo yardımdır, azaldıkça hareket zorlaşır.
+export const isAssisted = (ex) => ex.kind === 'weight' && isAssistedName(ex)
+
 // Bir hareketin geçmişi: [{ date, sets }] (eskiden yeniye, yalnızca asıl setler).
 export function history(exId) {
   const out = []
   for (const w of state.data.workouts) {
     for (const it of w.items) {
-      const sets = it.exerciseId === exId ? workSets(it.sets) : []
-      if (sets.length) out.push({ date: w.date, sets, note: it.note })
+      if (it.exerciseId !== exId) continue
+      // Aynı gün iki kez yapıldıysa iki ayrı antrenman sayılır.
+      for (const part of itemParts(it)) {
+        const sets = workSets(part)
+        if (sets.length) out.push({ date: w.date, sets, note: it.note })
+      }
     }
   }
   return out
@@ -159,7 +174,7 @@ const CYCLE = { push: 'pull', pull: 'legs', legs: 'push', upper: 'lower', lower:
 // yalnızca onlardan seçilir. Son programdan sonra geçmişte hangisi yapıldıysa o; bilinmiyorsa
 // kendi programlarında listedeki sonraki, hazırlarda doğal sıra. lastDone: id → tarih.
 export function programPlan(date) {
-  const done = state.data.workouts.filter((w) => w.date < date && hasSets(w)).map((w) => ({ date: w.date, t: templateOf(w) })).filter((x) => x.t)
+  const done = state.data.workouts.filter((w) => w.date < date && hasSets(w)).flatMap((w) => [...(w.earlierIds || []).map((id) => state.data.templates.find((t) => t.id === id)), templateOf(w)].map((t) => ({ date: w.date, t }))).filter((x) => x.t)
   const lastDone = {}
   for (const x of done) lastDone[x.t.id] = x.date
   const usable = state.data.templates.filter((t) => t.exerciseIds.length)
@@ -205,17 +220,21 @@ function repRange(ex, date) {
 
 // Tahmini tek tekrar maksimumu (Epley).
 export const oneRM = (s) => (s.reps > 1 ? s.weight * (1 + s.reps / 30) : s.weight)
+// Kaldırılan toplam kilo; yardımlı makinedeki yardım kilosu sayılmaz.
+export const itemVolume = (it) => (isAssisted(exercise(it.exerciseId)) ? 0 : volume(it.sets))
 export const volume = (sets) => workSets(sets).reduce((sum, s) => sum + (s.reps || 0) * (s.weight || 0), 0)
 
 // Rekorlar; exceptDate verilirse o gün hesaba katılmaz.
 export function records(exId, exceptDate) {
+  const assisted = isAssisted(exercise(exId))
   const r = { weight: 0, weightDate: null, oneRM: 0, km: 0, kmDate: null, minutes: 0, sessions: 0 }
   for (const { date, sets } of history(exId)) {
     if (date === exceptDate) continue
     r.sessions++
     for (const s of sets) {
-      if ((s.weight || 0) > r.weight) [r.weight, r.weightDate] = [s.weight, date]
-      r.oneRM = Math.max(r.oneRM, oneRM(s))
+      const kg = s.weight || 0
+      if (assisted ? !r.weightDate || kg < r.weight : kg > r.weight) [r.weight, r.weightDate] = [kg, date]
+      if (!assisted) r.oneRM = Math.max(r.oneRM, oneRM(s))
       if ((s.km || 0) > r.km) [r.km, r.kmDate] = [s.km, date]
       r.minutes = Math.max(r.minutes, s.minutes || 0)
     }
@@ -223,11 +242,20 @@ export function records(exId, exceptDate) {
   return r
 }
 
+// En zor setin kilosu: en ağır; yardımlı makinede en az yardım.
+const hardest = (ex, sets) => Math[isAssisted(ex) ? 'min' : 'max'](...sets.map((s) => s.weight || 0))
+
 // Kiloyu hafifletme önerisi: 3 haftadan uzun aradan sonra ya da aynı kiloda üst üste iki
 // antrenman tekrar düştüyse. Gerekmiyorsa null.
 function lighter(ex, date, last, top) {
   if (!top) return null
+  const assisted = isAssisted(ex)
   const reduce = (rate, why) => {
+    if (assisted) {
+      const step = weightStep(ex, top)
+      const weight = Math.max(top + step, Math.round((top * (2 - rate)) / step) * step)
+      return { weight, reps: last.sets[0].reps || 0, lighter: true, text: `${why}: ${num(weight)} kg yardımla başla` }
+    }
     const step = weightStep(ex, top * rate - 0.01)
     const weight = Math.round(Math.min(Math.round((top * rate) / step) * step, top - step) * 100) / 100
     return weight > 0 ? { weight, reps: last.sets[0].reps || 0, lighter: true, text: `${why}: ${num(weight)} kg ile başla` } : null
@@ -237,7 +265,7 @@ function lighter(ex, date, last, top) {
   const recent = history(ex.id)
     .filter((x) => x.date < date)
     .slice(-3)
-  if (recent.length < 3 || recent.some((x) => Math.max(...x.sets.map((s) => s.weight || 0)) !== top)) return null
+  if (recent.length < 3 || recent.some((x) => hardest(ex, x.sets) !== top)) return null
   const [a, b, c] = recent.map((x) => x.sets.reduce((n, s) => n + (s.reps || 0), 0) / x.sets.length)
   return a > b && b > c && a - c >= 2 ? reduce(0.9, 'Son antrenmanlarda tekrarın düştü') : null
 }
@@ -250,13 +278,18 @@ export function suggestion(ex, date) {
   const last = lastBefore(ex.id, date)
   if (!last) return null
   const [repMin, repMax] = repRange(ex, date)
-  const top = Math.max(...last.sets.map((s) => s.weight || 0))
+  const assisted = isAssisted(ex)
+  const top = hardest(ex, last.sets)
   const topSets = last.sets.filter((s) => (s.weight || 0) === top)
   const easier = lighter(ex, date, last, top)
   if (easier) return easier
   const allDone = topSets.every((s) => (s.reps || 0) >= repMax)
   if (!top) {
     return allDone ? { weight: 0, reps: repMax, increase: true, text: `Tüm setlerde ${repMax}+ tekrar yaptın: ağırlık eklemeyi dene.` } : null
+  }
+  if (allDone && assisted) {
+    const weight = Math.max(0, Math.round((top - weightStep(ex, top)) * 100) / 100)
+    return { weight, reps: repMin, increase: true, text: weight ? `Yardımı ${num(weight)} kg'a düşür (geçen sefer tüm setlerde ${repMax}+ tekrar)` : 'Artık yardımsız dene' }
   }
   if (allDone) {
     const weight = Math.round((top + weightStep(ex, top)) * 100) / 100
@@ -269,6 +302,6 @@ export function suggestion(ex, date) {
     reps,
     increase: false,
     goal: repMax,
-    text: `${num(top)} kg ile devam: bir tekrar fazla dene, hedef her sette ${repMax}`,
+    text: `${num(top)} kg ${assisted ? 'yardımla' : 'ile'} devam: bir tekrar fazla dene, hedef her sette ${repMax}`,
   }
 }
