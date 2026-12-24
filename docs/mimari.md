@@ -113,11 +113,14 @@ update(fn):  kopya = clone(veri) → fn(kopya) → normalize(kopya) → validate
 | --- | --- |
 | `main.js` | Sekmeler, yüzen menü, sayfa geçişleri, otomatik yedek, Android'e durum bildirimi (`syncNative`) |
 | `state.js` | API, değişiklik kuyruğu, veriden türetilen her şey: geçmiş, rekor, hacim, 1RM, artırma önerisi |
-| `ui.js` | Ortak parçalar: mesaj, alttan açılan panel, düğme, giriş kutusu, simgeler, sayfa yönlendirme |
+| `ui.js` | Ortak parçalar: mesaj, alttan açılan panel, düğme, giriş kutusu, simgeler, sayfa yönlendirme, ekranı açık tutma (`keepAwake`) |
 | `util.js` | `h()`/`svg()` DOM yardımcıları, tarih ve sayı biçimleri, kas grubu renkleri |
-| `timer.js` | Dinlenme: tam ekran nefes görünümü, küçük baloncuk, Android alarmıyla eşgüdüm |
+| `log.js` | Antrenman kaydının kuralları: planlanan set, sıradaki hareket, kutulara gelen değer, set ekleme/düzeltme/silme |
+| `sets.js` | Ortak parçalar: set girişi, girilen setler, ipuçları, ⋯ menüsü |
+| `timer.js` | Dinlenme: Antrenman modundaki şerit, nefes ekranı, baloncuk, Android alarmıyla eşgüdüm |
 | `sheets.js` | Paneller: hareket seçme, hareket düzenleme, program düzenleme ve kopyalama, hızlı puanlama |
-| `views/workout.js` | Antrenman ekranı |
+| `views/workout.js` | Bugün ekranı: hareket listesi; geçmiş günlerde set girme |
+| `views/session.js` | Antrenman modu ve bitiş özeti |
 | `views/calendar.js` | Takvim ekranı (ve hafta serisi hesabı) |
 | `views/progress.js` | Gelişim ekranı (rekor ve grafik, aylık hacim, kas grubu dengesi, vücut ağırlığı) |
 | `views/exercises.js` | Hareketler ekranı (liste, puanlar, arşiv) |
@@ -133,6 +136,7 @@ derlenmiş arayüz yazı tipiyle birlikte yaklaşık 140 KB (JavaScript ~60 KB).
 | Adres | Ekran |
 | --- | --- |
 | `#/antrenman` · `#/antrenman/2026-10-14` | Antrenman (tarih yoksa bugün) |
+| `#/calis` | Antrenman modu (yalnızca bugün; menü gizli) |
 | `#/takvim` · `#/takvim/2026-10` | Takvim (ay yoksa bu ay) |
 | `#/ilerleme` · `#/ilerleme/<hareket-id>` | İlerleme (hareket yoksa en son yapılan) |
 | `#/hareketler` | Hareketler |
@@ -155,7 +159,7 @@ Hepsi arayüzde, kayıtlı veriden her seferinde yeniden hesaplanır (ayrıca sa
 | Hacim | `Σ tekrar × kilo` (asıl setler) | `volume` |
 | Rekor | En ağır set (kardiyoda en uzun mesafe); istenirse belirli bir gün hariç | `records` |
 | Artırma önerisi | Aşağıda | `suggestion` |
-| Planlanan set sayısı | Geçen seferki asıl set sayısı; geçmiş yoksa 3 (kardiyoda 1). Karttaki "1/3" ve üstteki çubuk buna göredir. | `planned`, `finished` (workout.js) |
+| Planlanan set sayısı | Son üç yapılıştaki asıl set sayısının ortancası; tek yapılışta en az 3, geçmiş yoksa 3 (kardiyoda en az 1). Karttaki "1/3" ve üstteki çubuk buna göredir. | `planned`, `finished` (log.js) |
 | Gidilen gün | En az bir set girilmiş gün (ısınma dahil) | `attendedDates` |
 | Hafta serisi | Bu haftadan geriye, en az bir gün gidilen art arda haftalar. Bu hafta henüz boşsa seriyi bozmaz, geçen haftadan sayılır. Haftalar pazartesi başlar. | `stats` (calendar.js), `NativeState.streakWeeks` (Java) |
 | Antrenman süresi | İlk setin saati (`start`) ile son setin saati (`end`) arası. Yalnızca bugünün antrenmanına set eklenirken tutulur. | `workoutMinutes` |
@@ -171,21 +175,29 @@ kilodaki** setlere bakılır:
 - Vücut ağırlığıyla yapılan hareketlerde (kilo 0) tüm setler `repMax`'a ulaştıysa
   "ağırlık eklemeyi dene" denir.
 
-Öneri, o harekette bugün henüz asıl set girilmemişse gösterilir ve kutular öneriyle dolu gelir.
+Öneri, o harekette bugün henüz asıl set girilmemişse gösterilir.
 
-### Set tamamlanınca ne olur? (`addSet`, workout.js)
+### Kutulara gelen değerler (`prefill`, log.js)
+
+- Kiloyu artırma önerisi varsa öneri (ilk sette).
+- Yoksa geçen seferin aynı sıradaki seti. Hedef tekrar yazılmaz; yapılmamış tekrar
+  yanlışlıkla kaydolmasın diye.
+- Bugün geçen seferden farklı bir kiloyla çalışılıyorsa bugünkü son set.
+
+### Set tamamlanınca ne olur? (`addSet`, log.js; `complete`, session.js)
 
 1. Set eklenir; bugünse antrenmanın başlangıç/bitiş saati güncellenir.
 2. Önceki günlerin rekoru geçildiyse (ısınma değilse, hareket ilk kez yapılmıyorsa)
    "Yeni rekor" mesajı çıkar.
-3. **Sıradaki hareket seçilir:**
-   - Hareket bir süpersetin son halkası değilse (`linkNext`) → gruptaki bir sonraki
-     hareket; **dinlenme başlamaz**.
-   - Değilse: grubun ilk hareketi planlanan set sayısına ulaşmadıysa → grubun başına döner
-     (yeni tur); ulaştıysa → sıradaki hareket.
+3. **Sıradaki hareket seçilir** (`nextIndex`):
+   - Süperset grubunda daha ileride bitmemiş hareket varsa o; **dinlenme başlamaz**.
+   - Yoksa gruptaki (ya da tek hareketteki) bitmemiş ilk hareket.
+   - Plandan fazla set yapılıyorsa aynı harekette kalınır.
+   - Yoksa listedeki sonraki bitmemiş hareket; sona gelince baştan atlananlar.
+   - Hiçbiri kalmadıysa özet açılır.
    - Isınma setinden sonra seçili hareket değişmez.
-4. Bugünün antrenmanıysa ve süpersetin ortası değilse **dinlenme başlar**; ekranda
-   sıradaki set (ısınmadan sonra asıl set değeri) gösterilir.
+4. Süpersetin ortası ve antrenmanın sonu değilse **dinlenme başlar** (`restFor`: hareketin
+   `restSeconds`'ı, yoksa genel ayar; ısınmada en çok 45 sn).
 
 ## Android ile arayüz arasındaki bağ
 

@@ -161,6 +161,55 @@ export const empty = (text) => h('p', { class: 'py-6 text-center text-sm text-mu
 
 export const android = () => window.SuperGymAndroid
 
+// --- Ekranı açık tutma ---
+// Nedenlerden (antrenman modu, dinlenme) biri sürdükçe ekran kararmaz. Telefon unutulursa
+// pil bitmesin diye antrenman modu 15 dakika dokunulmayınca ekranı bırakır.
+const awake = new Set()
+let idle = null
+let lock = null // tarayıcıdaki karşılığı
+let screenOn = false
+
+function applyAwake() {
+  const on = awake.has('dinlenme') || (awake.has('antrenman') && idle !== null)
+  if (on !== screenOn) android()?.keepScreenOn?.(on)
+  screenOn = on
+  if (android()) return
+  if (!on) {
+    lock?.release?.().catch(() => {})
+    lock = null
+  } else if (!lock && !document.hidden) {
+    lock = {}
+    navigator.wakeLock
+      ?.request('screen')
+      .then((l) => {
+        if (!screenOn) return l.release()
+        lock = l
+        l.addEventListener('release', () => lock === l && (lock = null))
+      })
+      .catch(() => (lock = null))
+  }
+}
+
+function touched() {
+  if (!awake.has('antrenman')) return
+  clearTimeout(idle)
+  idle = setTimeout(() => {
+    idle = null
+    applyAwake()
+  }, 15 * 60 * 1000)
+  applyAwake()
+}
+document.addEventListener('pointerdown', touched)
+document.addEventListener('visibilitychange', () => !document.hidden && applyAwake())
+
+export function keepAwake(reason, on) {
+  if (on === awake.has(reason)) return
+  if (on) awake.add(reason)
+  else awake.delete(reason)
+  if (on && reason === 'antrenman') touched()
+  else applyAwake()
+}
+
 // Çizgi simgeler (24×24).
 const ICONS = {
   x: 'M6 6l12 12M18 6L6 18',
@@ -178,13 +227,14 @@ const ICONS = {
   calendar: 'M7 5h10a3 3 0 013 3v9a3 3 0 01-3 3H7a3 3 0 01-3-3V8a3 3 0 013-3zM4 10.5h16M8.5 3v4M15.5 3v4',
   trend: 'M4 18l5-6 4 3 7-9M15 6h5v5',
   dumbbell: 'M3 12h18M6.5 7v10M17.5 7v10',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
   bell: 'M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20.5a2 2 0 004 0',
 }
 export const icon = (name, size = 20, color = 'currentColor', width = 2) =>
   svg(
     'svg',
     { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' },
-    svg('path', { d: ICONS[name] }),
+    svg('path', { d: ICONS[name], 'stroke-width': name === 'more' ? 3.5 : null }),
   )
 
 // Yuvarlak simge düğmesi.

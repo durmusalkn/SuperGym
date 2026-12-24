@@ -98,6 +98,10 @@ export const clock = (iso) => {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+// Dinlenme süresi seçenekleri (sn).
+export const REST_OPTIONS = [30, 45, 60, 90, 120, 150, 180, 240, 300]
+export const restLabel = (s) => (!s ? 'kapalı' : s < 60 ? `${s} sn` : `${Math.floor(s / 60)} dk${s % 60 ? ` ${s % 60} sn` : ''}`)
+
 export const duration = (sec) => `${Math.floor(sec / 60)}:${pad(Math.max(0, sec % 60))}`
 
 // --- Kas grupları ---

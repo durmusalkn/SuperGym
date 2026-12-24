@@ -1,8 +1,9 @@
 import './style.css'
 import { h, today, addDays } from './util.js'
 import { state, api, mutate, reload, setErrorHandler, attendedDates, exercise } from './state.js'
-import { route, setRender, show, android, go, icon } from './ui.js'
+import { route, setRender, show, android, go, icon, keepAwake } from './ui.js'
 import { workoutView, applyTemplate } from './views/workout.js'
+import { sessionView } from './views/session.js'
 import { calendarView } from './views/calendar.js'
 import { progressView } from './views/progress.js'
 import { exercisesView } from './views/exercises.js'
@@ -57,8 +58,12 @@ function render() {
   if (!state.data) return
   syncNative()
   const { tab, arg } = route()
+  // Antrenman modu: menü gizlenir, ekran açık kalır.
+  const inSession = tab === 'calis'
   const current = TABS.find((t) => t.id === tab) || TABS[0]
-  view.replaceChildren(current.view(arg))
+  keepAwake('antrenman', inSession)
+  nav.parentElement.classList.toggle('hidden', inSession)
+  view.replaceChildren(inSession ? sessionView() : current.view(arg))
   nav.replaceChildren(
     ...TABS.map((t) =>
       h(

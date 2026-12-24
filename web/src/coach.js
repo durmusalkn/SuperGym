@@ -5,7 +5,7 @@
 import { h, today, addDays, num } from './util.js'
 import { state, api, exercise, hasSets, workSets } from './state.js'
 import { openSheet, card, button, input, sectionTitle, android, show } from './ui.js'
-import { setsSummary } from './views/workout.js'
+import { setsSummary } from './log.js'
 
 export const COACH_SYSTEM =
   'Sen SuperGym uygulamasındaki kişisel antrenörsün. Kısa, net ve Türkçe cevap ver. Emoji ve Markdown kullanma; düz metin yaz. ' +

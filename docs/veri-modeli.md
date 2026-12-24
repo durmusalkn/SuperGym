@@ -7,14 +7,14 @@ Dışa aktarılan yedek dosyası da aynı biçimdedir (ek olarak `exportedAt` al
 Tanımlar: `core/model.go`. Doğrulama: `validateData`. Varsayılanlar ve düzeltmeler:
 `normalize`. Sürüm yükseltme: `upgrade`, `migrateV1`.
 
-Şu anki sürüm: **4** (`schemaVersion`).
+Şu anki sürüm: **5** (`schemaVersion`).
 
 ## Dosyanın tamamı (`Data`)
 
 ```json
 {
   "app": "SuperGym",
-  "version": 4,
+  "version": 5,
   "exportedAt": "2026-10-14T18:40:00+03:00",
   "exercises": [ … ],
   "workouts": [ … ],
@@ -35,7 +35,7 @@ Tanımlar: `core/model.go`. Doğrulama: `validateData`. Varsayılanlar ve düzel
 ```json
 { "id": "a1b2c3d4e5f60718", "name": "Bench Press", "group": "Göğüs", "muscle": "Göğüs",
   "compound": true, "rating": 4, "kind": "weight",
-  "note": "Kürek kemikleri sıkı", "repMin": 8, "repMax": 12, "increment": 2.5 }
+  "note": "Kürek kemikleri sıkı", "repMin": 8, "repMax": 12, "increment": 2.5, "restSeconds": 180 }
 ```
 
 | Alan | Tür | Kural |
@@ -51,6 +51,7 @@ Tanımlar: `core/model.go`. Doğrulama: `validateData`. Varsayılanlar ve düzel
 | `note` | metin | En fazla 500 karakter. Antrenmanda hareketin altında görünür. |
 | `repMin`, `repMax` | tam sayı | Artırma önerisinin hedef aralığı. 0–100, `repMin ≤ repMax`. Ağırlık hareketinde ikisi de 0 ise 8–12 olur. |
 | `increment` | sayı | Önerideki ağırlık artışı (kg). 0–50. Ağırlık hareketinde 0 ise 2,5 olur. |
+| `restSeconds` | tam sayı | Bu hareketten sonraki dinlenme (saniye). 0–3600; 0 ya da yoksa genel ayar (`settings.restSeconds`) geçerlidir. |
 
 **Silme kuralı:** hareket bir antrenmanda kullanılmışsa silinmez, **arşivlenir**
 (geçmiş bozulmasın diye). Her iki durumda da programlardan çıkarılır. Kullanılmış bir
@@ -184,6 +185,7 @@ saklanır, sonra yeni sürüm yazılır.
 | 2 | Hareket listesi, set bazında antrenmanlar, programlar, vücut ağırlığı, `restSeconds` | — |
 | 3 | Isınma seti, RPE, süperset, antrenman saatleri, hareket notu ve hedef aralığı, yedek ve hatırlatma ayarları | `backupDays` = 7, `reminderTime` = 18:00; ağırlık hareketlerine 8–12 / 2,5 kg verilir. |
 | 4 | Hedef kas, puan, hazır programlar ve kopyalar, antrenman alarmları | Hazır listede olup verilerde olmayan hareketler eklenir; `reminderDays`'teki her gün `reminderTime`'da çalan açık bir alarm olur; `prepMinutes` = 60, `snoozeMinutes` = 10. |
+| 5 | Harekete özel dinlenme süresi (`exercises[].restSeconds`) | Değişiklik yok; alan boş kalır, genel ayar kullanılır. |
 
 **Yeni sürüm eklerken:** `schemaVersion`'ı artır, yeni alanları geriye uyumlu ekle
 (`omitempty`), varsayılanları `normalize`'a ya da `upgrade` içindeki

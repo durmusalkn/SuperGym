@@ -15,57 +15,51 @@ Altta beş sekme var: **Bugün**, **Takvim**, **Gelişim**, **Hareketler** ve **
 sil → yenisini kur → **İçe aktar**. Otomatik yedek açıksa İndirilenler/SuperGym
 klasöründeki son yedeği de içe aktarabilirsin.
 
-## Bugün (antrenman)
+## Bugün
 
-**Başlamak:** boş günde bir programı seç (örn. Push) ya da "Hareketleri tek tek seç"e dokun; programdaki hareketler sırayla eklenir. Bugün için programlı bir alarm
-kurduysan en üstte "Bugünün programı" çıkar; dokununca o program eklenir.
+**Başlamak:** boş günde bir programı seç (örn. Push); hareketleri eklenir ve **Antrenman
+modu** açılır. "Hareketleri tek tek seç" ile kendi listeni de kurabilirsin; hazır olunca
+**Antrenmana başla**. Bugün için programlı bir alarm kurduysan en üstte "Bugünün programı" çıkar.
 
-**Liste:** günün hareketleri alt alta kartlardır; dokunduğun kart açılır. Sağındaki "1/3"
-yapılan ve planlanan set sayısıdır (geçen seferki kadar, ilk kez yapılıyorsa 3); hepsi
-bitince tik olur. Üstteki çubuk bütün antrenmanın ne kadarının bittiğini gösterir.
+**Liste:** antrenmanın genel bakışı. Sağdaki "1/3" yapılan ve planlanan set sayısıdır (son
+üç yapılışın ortancası; yarıda kesilen tek bir gün planı küçültmez). Bir harekete dokununca
+Antrenman modu o hareketten açılır.
 
-**Set girmek:**
-1. Kilo ve tekrarı − / + ile ayarla ya da sayıya dokunup yaz. Kutular geçen seferin
-   değeriyle ya da öneriyle dolu gelir.
-2. Isınma setiyse **Isınma**'ya dokun.
-3. **Seti tamamla**'ya dokun.
-
-Planlanan setler bitince sıradaki hareket kendiliğinden açılır ve dinlenme başlar.
-
-**Öneri:** "62,5 kg dene" gibi kiremit renkli yazı, geçen sefer tüm setlerde hedef
-tekrarın üst sınırına ulaştığını gösterir; ulaşmadıysan aynı kiloyla daha fazla tekrar
-önerir. Hedef aralık (8–12) ve artış (2,5 kg) hareketin ayarlarından değişir.
-
-**Girilen setler:** her set bir satırdır. Kutulara dokunup düzeltebilirsin; numaraya
-dokunmak seti ısınma (I) yapar ya da geri çevirir. **Tike dokunmak seti geri alır**:
-satır silinir, değerleri giriş kutularına döner; yanlışlıkla olduysa yeniden tamamla.
-Önceki rekoru geçen setin numarasında "PR" yazar.
-
-**Hareket işlemleri** (setlerin altında):
-- ↑ / ↓: hareketin sırasını değiştirir.
-- **Süperset:** hareketi sonrakine bağlar (**Ayır** çözer). Bağlı hareketlerde set bitince dinlenme
-  yerine diğer harekete geçilir; dinlenme gruptaki son hareketten sonra başlar.
-- **Not:** harekete kalıcı not (örn. "koltuk ayarı 4"); her antrenmanda görünür.
-- **Çıkar:** hareketi bu antrenmandan çıkarır.
+**⋯ menüsü:** süperset yapma/ayırma, hareketin notu ve dinlenme süresi, yukarı/aşağı taşıma,
+antrenmandan çıkarma. Süpersette bağlı hareketler arasında dinlenme olmaz.
 
 **Başka gün:** üstteki ‹ › ile günler arasında gezersin; başlığa dokununca takvim açılır.
-Geçmiş günlere de set eklenebilir (dinlenme sayacı yalnızca bugün çalışır).
+Geçmiş günlerde Antrenman modu yoktur: karta dokun, setleri orada gir (sayaç çalışmaz).
 
-**Antrenman notu ve program:** en altta antrenman notu ve "Bu antrenmanı program olarak
-kaydet".
+**Antrenman notu ve program:** en altta not ve "Bu antrenmanı program olarak kaydet".
 
-## Dinlenme
+## Antrenman modu
 
-Set bitince tam ekran **nefes** görünümü açılır: halkalar 4 saniye büyür (nefes al),
-6 saniye küçülür (nefes ver). Ortada kalan süre, altta sıradaki set.
+Her seferinde tek hareket. Kilo, tekrar ve **Tamamla** ekranın altında hep aynı yerde durur;
+ekran sen antrenmandayken kararmaz (15 dakika dokunmazsan pil için bırakır).
 
-- **−15 / +15:** süreyi değiştirir. **Atla:** dinlenmeyi bitirir.
-- **Küçült** (ya da telefonun geri tuşu): menünün üstünde küçük bir baloncuğa dönüşür;
-  dokununca tekrar açılır.
-- Uygulamadan çıksan ya da ekranı kilitlesen de süre bildirimde geri sayar; bitince
-  telefon titrer ve ses çıkarır. Bildirimdeki **Bitir** sayacı durdurur.
+1. Kilo ve tekrar, geçen seferin **aynı sıradaki** setiyle dolu gelir. "62,5 kg dene"
+   önerisi varsa öneriyle gelir. − / + ile değiştir ya da sayıya dokunup yaz.
+2. Isınma setiyse **Isınma**'ya dokun.
+3. **Tamamla**.
 
-Süre: Plan › Ayarlar › "Setler arası dinlenme sayacı" (Kapalı, 30 sn … 5 dk).
+**Dinlenme** üstte yeşil bir şerittir: −15 / +15, **Atla**. Altındaki "Az önce" satırından
+son setin tekrarını düzeltebilirsin. Süreye dokununca **nefes** ekranı açılır (4 saniye al,
+6 saniye ver); **Küçült** ya da geri tuşu kapatır. Başka sekmeye geçersen süre küçük bir
+baloncukta sayar, dokununca antrenmana döner. Ekran kilitliyken bildirimde geri sayar;
+bitince telefon titrer ve ses çıkarır.
+
+Dinlenme süresi: genel ayar Plan › Ayarlar'da. Bir harekete özel süre için ⋯ › "Not,
+dinlenme süresi ve hareket ayarları". Isınma setinden sonra en çok 45 saniyedir.
+
+**Sıradaki hareket:** planlanan setler bitince kendiliğinden açılır. Alet doluysa › ile
+geç; atladığın hareketlere sonda geri dönülür. Fazladan set yapmak istersen ‹ ile dön.
+
+**Girilen setler** ortadadır: kutulara dokunup düzelt; numaraya dokunmak seti ısınma (I)
+yapar ya da geri çevirir; çöp kutusu sorarak siler. Rekor kıran setin numarasında "PR" yazar.
+
+**Bitiş:** hepsi bitince özet açılır: süre, set, toplam kilo ve her hareketin geçen sefere
+göre farkı ya da rekoru. Erken bitirmek için ⋯ › **Antrenmanı bitir**; eksik kalanlar gösterilir.
 
 ## Takvim
 
@@ -95,7 +89,7 @@ Süre: Plan › Ayarlar › "Setler arası dinlenme sayacı" (Kapalı, 30 sn …
   puanlamadıklarını gösterir. 1 yıldız "sevmiyorum" demektir: o hareket hazır
   programlara seçilmez.
 - Bir harekete dokununca ayarları açılır: ad, kas grubu, hedef kas, puan, tür
-  (ağırlık / kardiyo), hedef tekrar aralığı ve artış, not, ilerlemeyi gör, sil.
+  (ağırlık / kardiyo), hedef tekrar aralığı ve artış, dinlenme süresi, not, ilerlemeyi gör, sil.
   Antrenmanda kullanılmış hareket silinmez **arşivlenir** (geçmişte görünmeye devam eder);
   liste sonundaki "Arşiv"den geri alınabilir.
 - Sağ üstteki **+** ile yeni hareket.

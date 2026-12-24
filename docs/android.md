@@ -43,7 +43,7 @@ Arayüzden çağrılan Java metotları (`MainActivity.Bridge`). Arayüz her ça�
 | `cancelRest()` | Alarmı ve bildirimi kaldırır | `timer.js` |
 | `restEndsAt() → long` | Sayaç sürüyorsa bitiş zamanı, durdurulmuş/bitmişse 0 (bildirimden "Bitir"e basıldı mı?) | `timer.js` `resume` |
 | `vibrate(ms)` | Titreşim | — |
-| `keepScreenOn(açık)` | Dinlenme sürerken ekran kararmasın | `timer.js` |
+| `keepScreenOn(açık)` | Antrenman modunda ve dinlenirken ekran kararmasın | `ui.js` `keepAwake` |
 | `requestNotifications()` | Android 13+ bildirim iznini ister | İlk dinlenmede, alarm ya da uzun ara ayarı değişince |
 | `notificationsAllowed() → boolean` | Bildirim izni var mı | Plan › Antrenman alarmları uyarısı |
 | `syncState(json)` | Antrenman günlerini, alarmları ve hatırlatma ayarlarını kaydeder; uzun ara alarmını ve antrenman alarmlarını yeniden kurar; widget'ı yeniler | `main.js` `syncNative` |

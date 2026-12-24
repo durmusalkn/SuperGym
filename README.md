@@ -12,7 +12,8 @@ bir satır.
 - **Antrenman:** günün hareketleri, her set ayrı (kg × tekrar; kardiyoda dakika ve km).
   Yeni set kutuları son setle ya da geçen seferin değerleriyle dolu gelir.
 - **Geçen sefer ve rekor:** her harekette son yapılış ve en ağır set gösterilir; rekor kırılınca 🏆.
-- **Dinlenme sayacı:** bugünün antrenmanına set eklenince başlar, bitince titreşir (süresi Ayarlar'dan).
+- **Antrenman modu:** tek hareket, altta sabit büyük düğmeler; ekran kararmaz, atlanan hareketler hatırlatılır, sonda özet.
+- **Dinlenme sayacı:** bugünün antrenmanına set eklenince başlar, bitince titreşir (süresi Ayarlar'dan ya da harekete özel).
 - **Takvim:** gidilen günler ve çalışılan kas grupları; haftalık/aylık gün sayısı ve hafta serisi.
 - **İlerleme:** hareket başına grafik (en ağır set, tahmini 1RM, hacim, tekrar) ve geçmiş; vücut ağırlığı takibi.
 - **Hareketler:** tüm kas grupları için ~110 hareketlik hazır liste (hedef kasıyla: üst göğüs, kanat, arka bacak…)

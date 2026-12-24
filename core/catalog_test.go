@@ -223,7 +223,7 @@ func TestUpgradeV3(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := s.Data()
-	if d.Version != 4 {
+	if d.Version != schemaVersion {
 		t.Fatalf("sürüm %d", d.Version)
 	}
 	// Mevcut hareketler korunur, eksikler eklenir; aynı adlı hareket ikinci kez eklenmez.

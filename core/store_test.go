@@ -363,6 +363,32 @@ func TestUpgradeV2(t *testing.T) {
 	}
 }
 
+func TestUpgradeV4(t *testing.T) {
+	dir := t.TempDir()
+	v4 := `{"app":"SuperGym","version":4,"exercises":[{"id":"x","name":"Squat","group":"Bacak","kind":"weight","repMin":5,"repMax":8}],
+		"workouts":[{"date":"2026-10-14","items":[{"exerciseId":"x","sets":[{"reps":5,"weight":100}]}]}],
+		"templates":[],"bodyWeights":[],"settings":{"restSeconds":120,"reminderTime":"18:00","snoozeMinutes":10}}`
+	if err := os.WriteFile(filepath.Join(dir, "supergym.json"), []byte(v4), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := OpenStore(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := s.Data()
+	if d.Version != schemaVersion || len(d.Exercises) != 1 || d.Exercises[0].RestSeconds != 0 || d.Exercises[0].RepMin != 5 || len(d.Workouts) != 1 {
+		t.Fatalf("4. sürüm yükseltilmedi: %+v", d)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "supergym.json.v4-yedek")); err != nil {
+		t.Fatal("4. sürüm dosyası saklanmadı")
+	}
+	e := d.Exercises[0]
+	e.RestSeconds = 180
+	if d, err = s.UpdateExercise("x", e); err != nil || d.Exercises[0].RestSeconds != 180 {
+		t.Fatalf("dinlenme süresi kaydedilmedi: %v", err)
+	}
+}
+
 func TestNewFieldsValidation(t *testing.T) {
 	s, _ := newTestStore(t)
 	sq := exerciseID(t, s.Data(), "Squat")
@@ -382,6 +408,7 @@ func TestNewFieldsValidation(t *testing.T) {
 		},
 		func() (Data, error) { return s.AddExercise(Exercise{Name: "A", RepMin: 12, RepMax: 8}) },
 		func() (Data, error) { return s.AddExercise(Exercise{Name: "B", Increment: -1}) },
+		func() (Data, error) { return s.AddExercise(Exercise{Name: "C", RestSeconds: -1}) },
 		func() (Data, error) { x := st; x.ReminderDays = []int{7}; return s.PutSettings(x) },
 		func() (Data, error) { x := st; x.ReminderTime = "25:00"; return s.PutSettings(x) },
 		func() (Data, error) { x := st; x.InactiveDays = -1; return s.PutSettings(x) },

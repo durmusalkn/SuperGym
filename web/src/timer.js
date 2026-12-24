@@ -1,9 +1,10 @@
-// Setler arası dinlenme. Tam ekran "nefes" görünümü: büyüyüp küçülen halkalar nefes
-// ritmini (4 sn al, 6 sn ver) gösterir. Küçültülünce menünün üstünde küçük bir baloncuk olur.
+// Setler arası dinlenme. Antrenman modunda ekranı kaplamayan bir şerittir; süreye dokununca
+// tam ekran "nefes" görünümü açılır: halkalar nefes ritmini (4 sn al, 6 sn ver) gösterir.
+// Başka ekranlarda menünün üstünde küçük bir baloncuk olur.
 // Android'de süre ayrıca telefonun alarmına kurulur: uygulama arka plandayken ya da ekran
 // kilitliyken kalan süre bildirimde görünür, bitince telefon titrer ve ses çıkarır.
 import { h, svg, duration } from './util.js'
-import { android } from './ui.js'
+import { android, go, keepAwake } from './ui.js'
 
 let end = 0
 let total = 0
@@ -11,7 +12,7 @@ let tick = null
 let doneTimeout = null
 let audio = null
 let askedPermission = false
-let expanded = true
+let done = false // süre doldu, "bitti" yazısı duruyor
 let info = {}
 let view = null // tam ekran görünümün güncellenen parçaları
 let breathStart = 0
@@ -23,9 +24,9 @@ const RING = 300
 const R = (RING - 6) / 2
 const C = 2 * Math.PI * R
 
-// info: { title, nextLabel, nextValue, after } — tam ekranda gösterilir.
+// info: { title, nextLabel, nextValue } — tam ekranda gösterilir.
 export function startRest(seconds, restInfo = {}) {
-  if (!seconds) return
+  if (!seconds) return stopRest()
   // Ses, kullanıcı bir düğmeye bastığı anda hazırlanmalı (tarayıcı kuralı).
   try {
     audio ||= new (window.AudioContext || window.webkitAudioContext)()
@@ -36,7 +37,8 @@ export function startRest(seconds, restInfo = {}) {
   total = seconds
   end = Date.now() + seconds * 1000
   info = restInfo
-  expanded = true
+  done = false
+  hideOverlay()
   if (native()) {
     if (!askedPermission) {
       askedPermission = true
@@ -47,8 +49,8 @@ export function startRest(seconds, restInfo = {}) {
   clearTimeout(doneTimeout)
   clearInterval(tick)
   tick = setInterval(update, 250)
-  android()?.keepScreenOn?.(true)
-  build()
+  keepAwake('dinlenme', true)
+  refreshStrip()
   update()
 }
 
@@ -57,9 +59,12 @@ export function stopRest() {
   clearInterval(tick)
   clearTimeout(doneTimeout)
   tick = null
-  android()?.keepScreenOn?.(false)
+  done = false
+  keepAwake('dinlenme', false)
   hideOverlay()
+  bubble = null
   mini().replaceChildren()
+  refreshStrip()
 }
 
 function hideOverlay() {
@@ -78,7 +83,6 @@ function adjust(sec) {
 }
 
 function setExpanded(on) {
-  expanded = on
   if (on) build()
   else hideOverlay()
   if (tick) update()
@@ -90,7 +94,6 @@ const pillBtn = (text, onclick, extra = '') =>
 // Tam ekran görünüm bir kez kurulur; her saniye yalnızca metin ve halka güncellenir
 // (yeniden kurulursa nefes animasyonu baştan başlar).
 function build() {
-  if (!expanded) return
   breathStart = Date.now()
   const time = h('span', { class: 'text-7xl font-extrabold tracking-tight tabular-nums' })
   const breath = h('p', { class: 'text-3xl font-bold' }, 'Nefes al')
@@ -141,7 +144,6 @@ function build() {
             'div',
             { class: 'flex w-full items-center gap-3.5 rounded-[22px] bg-[#ffffff] px-5 py-4' },
             h('div', { class: 'flex-1' }, h('p', { class: 'text-sm text-[#3f6a61]' }, info.nextLabel), h('p', { class: 'mt-0.5 text-xl font-semibold' }, info.nextValue)),
-            info.after ? h('span', { class: 'text-sm text-[#3f6a61]' }, info.after) : null,
           )
         : null,
     ),
@@ -160,46 +162,114 @@ function update() {
     view.arc.setAttribute('stroke-dasharray', `${ratio * C} ${C}`)
     const t = ((Date.now() - breathStart) / 1000) % 10
     view.breath.textContent = t < 4 ? 'Nefes al' : 'Nefes ver'
-    mini().replaceChildren()
-  } else {
-    // Küçük baloncuk: dokununca tam ekran açılır.
-    const r = 13
-    const c = 2 * Math.PI * r
-    mini().replaceChildren(
+  }
+  paintStrip(left)
+  paintMini(left)
+}
+
+function paintStrip(left) {
+  if (!strip?.time) return
+  strip.time.textContent = duration(Math.max(0, left))
+  strip.fill.style.width = `${Math.min(1, Math.max(0, left / total)) * 100}%`
+}
+
+// --- Antrenman modundaki şerit ---
+// Bir kez kurulur, sonra yalnızca süre ve dolgu güncellenir: düğmeler her saniye yeniden
+// kurulursa tam o anda yapılan dokunuş kaybolur.
+let strip = null
+
+export function restStrip() {
+  const el = h('div', {})
+  strip = null
+  bubble = null
+  mini().replaceChildren()
+  if (tick) {
+    const time = h('span', { class: 'text-[28px] font-extrabold leading-none tabular-nums' })
+    const fill = h('div', { class: 'absolute inset-y-0 left-0 bg-mint/20' })
+    const btn = (text, onclick, extra, label) => h('button', { type: 'button', 'aria-label': label, class: `relative h-12 shrink-0 rounded-[14px] font-bold active:opacity-70 ${extra}`, onclick }, text)
+    el.append(
       h(
-        'button',
-        { type: 'button', class: 'flex items-center gap-2.5 rounded-full bg-[#ffffff] py-2 pl-2 pr-4 shadow-lg shadow-text/15', onclick: () => setExpanded(true), 'aria-label': 'Dinlenmeyi aç' },
-        svg(
-          'svg',
-          { width: 32, height: 32, viewBox: '0 0 32 32', style: 'transform: rotate(-90deg)', 'aria-hidden': 'true' },
-          svg('circle', { cx: 16, cy: 16, r, fill: 'none', stroke: '#a9d0c6', 'stroke-width': 4 }),
-          svg('circle', { cx: 16, cy: 16, r, fill: 'none', stroke: '#1f7a6c', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-dasharray': `${ratio * c} ${c}` }),
-        ),
-        h('span', { class: 'text-lg font-medium tabular-nums' }, duration(left)),
-        h('span', { class: 'text-sm text-[#3f6a61]' }, 'dinlenme'),
+        'div',
+        { class: 'relative flex items-center gap-1.5 p-2' },
+        fill,
+        h('button', { type: 'button', 'aria-label': 'Nefes ekranını aç', class: 'relative flex h-12 min-w-0 flex-1 flex-col items-start justify-center pl-2 text-left', onclick: () => setExpanded(true) }, h('span', { role: 'timer', 'aria-live': 'off' }, time), h('span', { class: 'text-xs text-[#3f6a61]' }, 'dinlenme')),
+        btn('−15', () => adjust(-15), 'w-12 bg-white', '15 saniye azalt'),
+        btn('+15', () => adjust(15), 'w-12 bg-white', '15 saniye artır'),
+        btn('Atla', stopRest, 'w-16 bg-mint text-white', 'Dinlenmeyi atla'),
       ),
     )
+    strip = { el, time, fill }
+    paintStrip(Math.ceil((end - Date.now()) / 1000))
+  } else if (done) {
+    el.append(h('button', { type: 'button', class: 'flex h-14 w-full items-center justify-center bg-mint font-extrabold text-white active:opacity-85', onclick: stopRest }, 'Dinlenme bitti, sıradaki sete'))
+    strip = { el }
+  } else {
+    strip = { el }
   }
+  return el
+}
+
+// Durum değişince (bitti, atlandı) şerit yerinde yenilenir.
+function refreshStrip() {
+  const old = strip?.el
+  if (old?.isConnected) old.replaceWith(restStrip())
+}
+
+// Başka ekranlardayken menünün üstünde küçük baloncuk; dokununca antrenmana dönülür.
+let bubble = null
+function paintMini(left) {
+  if (view || strip?.el.isConnected) {
+    if (bubble) mini().replaceChildren()
+    bubble = null
+    return
+  }
+  if (!bubble?.el.isConnected) {
+    const time = h('span', { class: 'text-lg font-extrabold tabular-nums' })
+    const el = h(
+      'button',
+      { type: 'button', class: 'flex h-12 items-center gap-2.5 rounded-full bg-[#dcefe9] px-5 shadow-lg shadow-text/15', onclick: () => go('#/calis'), 'aria-label': 'Antrenmana dön' },
+      time,
+      h('span', { class: 'text-sm text-[#3f6a61]' }, 'dinlenme'),
+    )
+    bubble = { el, time }
+    mini().replaceChildren(el)
+  }
+  bubble.time.textContent = duration(left)
 }
 
 function finish() {
   clearInterval(tick)
   tick = null
-  android()?.keepScreenOn?.(false)
+  done = true
+  keepAwake('dinlenme', false)
   // Android'de titreşimi alarm yapar (iki kez titremesin diye burada yapılmaz).
   if (!native()) {
     navigator.vibrate?.([300, 100, 300])
     beep()
   }
   hideOverlay()
-  mini().replaceChildren(
-    h(
-      'button',
-      { type: 'button', class: 'rounded-full bg-mint px-6 py-3.5 font-semibold text-white shadow-lg shadow-text/15', onclick: stopRest },
-      'Dinlenme bitti · sıradaki sete',
-    ),
-  )
-  doneTimeout = setTimeout(stopRest, 6000)
+  bubble = null
+  const inSession = strip?.el.isConnected
+  if (inSession) {
+    mini().replaceChildren()
+    refreshStrip()
+  } else {
+    mini().replaceChildren(
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'rounded-full bg-mint px-6 py-3.5 font-semibold text-white shadow-lg shadow-text/15',
+          onclick: () => {
+            stopRest()
+            go('#/calis')
+          },
+        },
+        'Dinlenme bitti · sıradaki sete',
+      ),
+    )
+  }
+  doneTimeout = setTimeout(stopRest, inSession ? 60000 : 6000)
 }
 
 function beep() {
@@ -238,7 +308,6 @@ window.onAppResume = resume
 // Geri tuşu: tam ekran dinlenme açıksa küçültülür.
 window.addEventListener('popstate', () => {
   if (!view) return
-  expanded = false
   overlay().classList.add('hidden')
   overlay().replaceChildren()
   view = null

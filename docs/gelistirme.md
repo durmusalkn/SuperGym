@@ -167,9 +167,10 @@ Bilgisayarda denenemeyen ve yeni bir APK'dan sonra telefonda bakılması gereken
 
 - [ ] Android 15'te üstteki durum çubuğu ve alttaki gezinme çubuğuyla çakışma yok; klavye açılınca kutular görünür kalıyor.
 - [ ] Dinlenme: ekran kilitliyken bildirimde geri sayım; bitince titreşim ve ses; bildirimdeki "Bitir".
+- [ ] Antrenman modu: ekran kararmıyor; klavye açılınca kilo/tekrar kutusu görünür kalıyor; salonda tek elle "Tamamla" rahat.
 - [ ] İlk dinlenmede bildirim izni isteniyor.
 - [ ] Hatırlatma seçili gün ve saatte geliyor; o gün antrenman girildiyse gelmiyor; telefon yeniden başlayınca da çalışıyor.
 - [ ] Widget ekleniyor, değerler doğru, dokununca uygulama açılıyor.
 - [ ] Otomatik yedek İndirilenler/SuperGym'de görünüyor ve içe aktarılabiliyor.
 - [ ] Dışa aktar / içe aktar dosya ekranları.
-- [ ] Geri tuşu: panel kapanıyor, dinlenme küçülüyor, sekmeler arasında geri gidiliyor.
+- [ ] Geri tuşu: panel kapanıyor, nefes ekranı kapanıyor, Antrenman modundan listeye dönülüyor, sekmeler arasında geri gidiliyor.

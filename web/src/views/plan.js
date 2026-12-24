@@ -1,5 +1,5 @@
 // Plan sekmesi: programlar, antrenman alarmları, ayarlar, yedek ve sıfırlama.
-import { h, today, shortDate, WEEKDAYS } from '../util.js'
+import { h, today, shortDate, WEEKDAYS, REST_OPTIONS, restLabel } from '../util.js'
 import { state, api, mutate, exercise } from '../state.js'
 import { ask, saveFile, render, show, card, button, input, select, sectionTitle, icon, android } from '../ui.js'
 import { editTemplate } from '../sheets.js'
@@ -371,7 +371,7 @@ function alarmsSection() {
 function settingsSection() {
   const options = [
     [0, 'Kapalı'],
-    ...[30, 45, 60, 90, 120, 150, 180, 240, 300].map((s) => [s, s < 60 ? `${s} sn` : `${Math.floor(s / 60)} dk${s % 60 ? ` ${s % 60} sn` : ''}`]),
+    ...REST_OPTIONS.map((s) => [s, restLabel(s)]),
   ]
   return [
     sectionTitle('Ayarlar'),

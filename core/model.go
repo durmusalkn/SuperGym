@@ -26,6 +26,8 @@ type Exercise struct {
 	RepMin    int     `json:"repMin,omitempty"`
 	RepMax    int     `json:"repMax,omitempty"`
 	Increment float64 `json:"increment,omitempty"`
+	// Bu hareketten sonraki dinlenme (sn); 0: genel ayar (Settings.RestSeconds).
+	RestSeconds int `json:"restSeconds,omitempty"`
 }
 
 // Set, bir hareketin tek bir setidir. Ağırlık hareketlerinde Reps/Weight,
@@ -110,7 +112,7 @@ type Data struct {
 
 const (
 	appName       = "SuperGym"
-	schemaVersion = 4
+	schemaVersion = 5
 	dateLayout    = "2006-01-02"
 
 	KindWeight = "weight"
@@ -406,6 +408,9 @@ func validateData(d Data) error {
 		}
 		if !validNumber(e.Increment) || e.Increment < 0 || e.Increment > 50 {
 			return fmt.Errorf("%s: ağırlık artışı 0 ile 50 kg arasında olmalı", e.Name)
+		}
+		if e.RestSeconds < 0 || e.RestSeconds > 3600 {
+			return fmt.Errorf("%s: dinlenme süresi 0 ile 3600 saniye arasında olmalı", e.Name)
 		}
 		if e.Rating < 0 || e.Rating > 5 {
 			return fmt.Errorf("%s: puan 1 ile 5 arasında olmalı", e.Name)

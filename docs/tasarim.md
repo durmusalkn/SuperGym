@@ -52,7 +52,7 @@ gömülü; internet gerekmez, Türkçe karakterler dahil.
 | --- | --- |
 | Rekor (Gelişim) | 44 px, 800 |
 | Ekran başlığı | 26 px, 800 |
-| Set giriş kutusu | 22 px, 800 |
+| Set giriş kutusu | 32 px, 800 (kısa ekranda 24, geçmiş günde 22) |
 | Açık kartın başlığı | 20 px, 800 |
 | Bölüm başlığı | 17 px, 800 |
 | Gövde | 14–16 px |
@@ -61,7 +61,7 @@ gömülü; internet gerekmez, Türkçe karakterler dahil.
 ## Biçim
 
 - **Yuvarlaklık:** kartlar 22 px, düğmeler ve kutular 14–18 px.
-- **Dokunma alanı:** en az 40–44 px; "Seti tamamla" 56 px yüksek.
+- **Dokunma alanı:** en az 44 px. Antrenman modunda − / + 80×64, "Tamamla" 72 px yüksek; 700 px'ten kısa ekranda 80×48 ve 56.
 - **Menü:** altta sabit; beş sekme, simge ve ad.
 - **Gölge:** yalnızca yüzen öğelerde (mesaj, dinlenme baloncuğu).
 
@@ -69,9 +69,11 @@ gömülü; internet gerekmez, Türkçe karakterler dahil.
 
 | Bileşen | Kod | Açıklama |
 | --- | --- | --- |
-| Hareket kartı | `workout.js` `itemCard` | Kapalı: ad, özet, "1/3" ya da tik. Açık: öneri, set satırları, giriş, işlemler. |
-| Set satırı | `workout.js` `setRows` | Numara (ısınma), kilo, tekrar, tik (geri al). |
-| Giriş kutusu | `workout.js` `stepper` | − değer +; değer elle de yazılabilir. |
+| Antrenman modu | `session.js` | Tek hareket. Giriş ve "Tamamla" altta sabit; üstlerine dinlenme şeridi gelince yalnızca orta bölüm daralır, düğmeler kıpırdamaz. |
+| Hareket kartı | `workout.js` `itemCard` | Ad, özet, "1/3" ya da tik, ⋯. Geçmiş günde açılır: öneri, set satırları, giriş. |
+| Set satırı | `sets.js` `setRows` | Numara (ısınma), kilo, tekrar, çöp kutusu (sorar). |
+| Giriş kutusu | `sets.js` `stepper` | − değer +; değer elle de yazılabilir. Antrenman modunda büyük hali. |
+| Dinlenme şeridi | `timer.js` `restStrip` | Süre, −15, +15, Atla. Bir kez kurulur; her saniye yalnızca metin değişir (yeniden kurulursa dokunuş kaybolur). |
 | Çubuk satırları | `progress.js` `bars` | Aylık hacim, kas grubu dengesi. |
 | Simge düğmesi | `ui.js` `roundBtn` | 44 px. |
 | Simgeler | `ui.js` `icon(ad)` | Çizgi simgeler. Emoji kullanılmaz. |

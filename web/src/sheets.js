@@ -1,5 +1,5 @@
 // Alttan açılan paneller: hareket seçme, hareket düzenleme, program düzenleme.
-import { h, GROUPS, MUSCLES, num, parseNum } from './util.js'
+import { h, GROUPS, MUSCLES, num, parseNum, REST_OPTIONS, restLabel } from './util.js'
 import { state, mutate, activeExercises, history, records, exercise } from './state.js'
 import { ask, openSheet, closeSheet, show, groupDot, button, input, select, go, render, stars, icon } from './ui.js'
 
@@ -90,6 +90,7 @@ export function editExercise(ex, { name = '', onCreated } = {}) {
   const repMin = numBox(ex?.repMin || 8, '8')
   const repMax = numBox(ex?.repMax || 12, '12')
   const increment = numBox(ex?.increment || 2.5, '2,5')
+  const restSelect = select({ value: ex?.restSeconds || 0 }, [[0, `Genel ayar (${restLabel(state.data.settings.restSeconds)})`], ...withCurrent(ex?.restSeconds).map((s) => [s, restLabel(s)])])
   const progression = h(
     'div',
     { class: 'space-y-1' },
@@ -130,6 +131,7 @@ export function editExercise(ex, { name = '', onCreated } = {}) {
       repMin: weight ? Math.round(parseNum(repMin.value)) : 0,
       repMax: weight ? Math.round(parseNum(repMax.value)) : 0,
       increment: weight ? parseNum(increment.value) : 0,
+      restSeconds: Number(restSelect.value),
     }
     if (!body.name) return show('Hareket adını yazın.', false)
     if (weight && (!body.repMin || !body.repMax || body.repMin > body.repMax)) return show('Hedef tekrar aralığı geçersiz (örn. 8 – 12).', false)
@@ -179,6 +181,7 @@ export function editExercise(ex, { name = '', onCreated } = {}) {
       field('Puanın', h('div', {}, stars(rating, (v) => (rating = v), 30)), 'Sevdiğin hareketlere yüksek puan ver; 1 puan verdiğin hareket programlara seçilmez.'),
       field('Tür', kindSelect, usedBefore ? 'Antrenmanlarda kullanıldığı için tür değiştirilemez.' : null),
       progression,
+      field('Set sonrası dinlenme', restSelect, 'Ağır hareketlere uzun, küçük kaslara kısa süre verebilirsin. Isınmadan sonra en çok 45 sn.'),
       field('Not (antrenmanda hareketin altında görünür)', noteInput),
       button(isNew ? 'Ekle' : 'Kaydet', save, 'primary', 'w-full'),
       !isNew && rec.sessions
@@ -413,6 +416,9 @@ export function rateExercises() {
   fill()
   openSheet('Hareketleri puanla', h('div', { class: 'space-y-4' }, counter, tabs, list, button('Bitti', () => closeSheet(), 'secondary', 'w-full')), render)
 }
+
+// Hareketin süresi listede yoksa (örn. içe aktarılan yedek) o da seçenek olur.
+const withCurrent = (s) => [...new Set([...REST_OPTIONS, ...(s ? [s] : [])])].sort((a, b) => a - b)
 
 const miniBtn = (text, onclick) =>
   h('button', { type: 'button', class: 'rounded-full bg-zinc-800 px-2.5 py-1 text-zinc-300 active:bg-zinc-700', onclick }, text)
