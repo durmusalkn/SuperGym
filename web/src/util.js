@@ -80,6 +80,12 @@ export const relativeDay = (s) => {
   return null
 }
 
+// "bugün", "dün", "5 gün önce"
+export const daysAgo = (s) => {
+  const n = Math.round((parseDate(today()) - parseDate(s)) / 86400000)
+  return n <= 0 ? 'bugün' : n === 1 ? 'dün' : `${n} gün önce`
+}
+
 // --- Sayılar ---
 
 export const num = (n) => (Number(n) || 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 })

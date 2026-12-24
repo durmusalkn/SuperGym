@@ -116,7 +116,8 @@ update(fn):  kopya = clone(veri) → fn(kopya) → normalize(kopya) → validate
 | `ui.js` | Ortak parçalar: mesaj, alttan açılan panel, düğme, giriş kutusu, simgeler, sayfa yönlendirme, ekranı açık tutma (`keepAwake`) |
 | `util.js` | `h()`/`svg()` DOM yardımcıları, tarih ve sayı biçimleri, kas grubu renkleri |
 | `log.js` | Antrenman kaydının kuralları: planlanan set, sıradaki hareket, kutulara gelen değer, set ekleme/düzeltme/silme |
-| `sets.js` | Ortak parçalar: set girişi, girilen setler, ipuçları, ⋯ menüsü |
+| `sets.js` | Ortak parçalar: set girişi, girilen setler, ilk kilo önerileri, ipuçları, ⋯ menüsü, hareket değiştirme |
+| `howto.js` | Hazır hareketlerin kısa anlatımı ve vücut ağırlığı işareti (adlar `core/catalog.go` ile aynı) |
 | `timer.js` | Dinlenme: Antrenman modundaki şerit, nefes ekranı, baloncuk, Android alarmıyla eşgüdüm |
 | `sheets.js` | Paneller: hareket seçme, hareket düzenleme, program düzenleme ve kopyalama, hızlı puanlama |
 | `views/workout.js` | Bugün ekranı: hareket listesi; geçmiş günlerde set girme |
@@ -160,6 +161,9 @@ Hepsi arayüzde, kayıtlı veriden her seferinde yeniden hesaplanır (ayrıca sa
 | Rekor | En ağır set (kardiyoda en uzun mesafe); istenirse belirli bir gün hariç | `records` |
 | Artırma önerisi | Aşağıda | `suggestion` |
 | Planlanan set sayısı | Son üç yapılıştaki asıl set sayısının ortancası; tek yapılışta en az 3, geçmiş yoksa 3 (kardiyoda en az 1). Karttaki "1/3" ve üstteki çubuk buna göredir. | `planned`, `finished` (log.js) |
+| Sıradaki program | Son programdan sonra geçmişte hangisi yapıldıysa o; ilk turda ya da aynı program tekrarlandıysa hazır sıra (Push › Pull › Legs, Upper › Lower); yoksa en uzun süredir yapılmayan. Eski antrenmanın programı, hareketlerin en az yarısı ortaksa tahmin edilir. | `programPlan`, `templateOf` (state.js) |
+| Alışılmadık set | 50'den çok tekrar; en iyi kilonun 1,6 katından ve 20 kg fazlasından büyük kilo; geçmiş yoksa 180 kg (tek eklemli ve vücut ağırlığında 100) üstü. Kaydetmeden önce sorulur. | `oddSet` (log.js) |
+| Vücut ağırlığı hareketi | `howto.js`'te işaretli ya da hiç kilo girilmemiş | `isBodyweight` |
 | Gidilen gün | En az bir set girilmiş gün (ısınma dahil) | `attendedDates` |
 | Hafta serisi | Bu haftadan geriye, en az bir gün gidilen art arda haftalar. Bu hafta henüz boşsa seriyi bozmaz, geçen haftadan sayılır. Haftalar pazartesi başlar. | `stats` (calendar.js), `NativeState.streakWeeks` (Java) |
 | Antrenman süresi | İlk setin saati (`start`) ile son setin saati (`end`) arası. Yalnızca bugünün antrenmanına set eklenirken tutulur. | `workoutMinutes` |

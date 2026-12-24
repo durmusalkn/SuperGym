@@ -1,7 +1,7 @@
 // Antrenman kaydının kuralları: planlanan set, sıradaki hareket, set ekleme ve düzeltme.
 // Ekranlar (views/workout.js, views/session.js) bunları kullanır.
 import { today, longDate, num, parseNum, hoursMinutes, clock } from './util.js'
-import { state, exercise, workoutFor, saveWorkout, lastBefore, history, records, volume, workSets, suggestion, workoutMinutes } from './state.js'
+import { state, exercise, workoutFor, saveWorkout, lastBefore, history, records, volume, workSets, suggestion, workoutMinutes, isBodyweight } from './state.js'
 import { ask, render, show } from './ui.js'
 
 // Her gün için seçili hareketin sırası (yoksa bitmemiş ilk hareket).
@@ -18,7 +18,7 @@ export function setsSummary(sets, cardio) {
     if (last && last.weight === s.weight) last.reps.push(reps)
     else parts.push({ weight: s.weight, reps: [reps] })
   }
-  return parts.map((p) => `${p.weight ? `${num(p.weight)} kg × ` : ''}${p.reps.join(', ')}`).join(' · ')
+  return parts.map((p) => (p.weight ? `${num(p.weight)} kg × ${p.reps.join(', ')}` : `${p.reps.join(', ')} tekrar`)).join(' · ')
 }
 
 export function summaryText(w) {
@@ -37,6 +37,7 @@ export function summaryText(w) {
 // Planlanan set sayısı: son üç yapılışın ortancası; yarıda kesilen tek bir gün planı
 // küçültmesin diye. Yalnızca bir kez yapıldıysa en az 3, hiç yapılmadıysa 3 (kardiyoda 1).
 export function planned(date, it) {
+  if (it.closed) return Math.max(1, workSets(it.sets).length)
   const ex = exercise(it.exerciseId)
   const base = ex.kind === 'cardio' ? 1 : 3
   const counts = history(ex.id)
@@ -109,6 +110,19 @@ export function restFor(ex, warmup) {
   return warmup ? Math.min(45, sec) : sec
 }
 
+// Yazım hatasını yakalar (30 yerine 300): alışılmadık değerde sorulacak soru, yoksa ''.
+// others: bugünkü diğer setler.
+export function oddSet(date, ex, set, others = []) {
+  if (ex.kind === 'cardio') return ''
+  if (set.reps > 50) return `${set.reps} tekrar doğru mu?`
+  const best = Math.max(records(ex.id, date).weight, ...workSets(others).map((s) => s.weight || 0))
+  const kg = set.weight || 0
+  if (best ? kg > best * 1.6 && kg > best + 20 : kg > (isBodyweight(ex) || !ex.compound ? 100 : 180)) {
+    return `${num(kg)} kg doğru mu?${best ? ` Bu harekette en çok ${num(best)} kg kaldırmıştın.` : ''}`
+  }
+  return ''
+}
+
 // Seti kaydeder. Eksikse null; değilse { next, superset }: sıradaki hareket (-1: hepsi
 // bitti) ve süpersetin içinde dinlenmeden mi geçildiği.
 export function addSet(date, i, set) {
@@ -122,6 +136,7 @@ export function addSet(date, i, set) {
   const rec = records(ex.id, date)
   const bestToday = Math.max(0, ...workSets(it.sets).map((s) => s.weight || 0))
   it.sets.push(set)
+  delete w.done
   // Bugünün antrenmanında süre tutulur: ilk set başlangıç, son set bitiş.
   if (date === today()) {
     const now = new Date().toISOString()
@@ -215,6 +230,7 @@ export function addExercise(date, exId) {
   let i = w.items.findIndex((it) => it.exerciseId === exId)
   if (i < 0) {
     w.items.push({ exerciseId: exId, sets: [] })
+    delete w.done
     i = w.items.length - 1
     saveWorkout(w)
   }
@@ -223,10 +239,58 @@ export function addExercise(date, exId) {
 
 export function addTemplate(date, t) {
   const w = workoutFor(date)
+  w.templateId ||= t.id
+  delete w.done
   for (const id of t.exerciseIds) {
     const ex = exercise(id)
     if (ex && !ex.archived && !w.items.some((it) => it.exerciseId === id)) w.items.push({ exerciseId: id, sets: [] })
   }
   delete active[date]
+  saveWorkout(w)
+}
+
+// Hareketi başka bir hareketle değiştirir. Seti varsa eskisi yaptığı kadarıyla bitmiş
+// sayılır, yenisi hemen arkasına gelir.
+export function swapItem(date, i, exId) {
+  const w = workoutFor(date)
+  const it = w.items[i]
+  let k = w.items.findIndex((x) => x.exerciseId === exId)
+  if (k < 0) {
+    const fresh = { exerciseId: exId, sets: [] }
+    if (it.linkNext) fresh.linkNext = true
+    if (it.sets.length) {
+      it.closed = true
+      delete it.linkNext
+      // Süpersetin önceki halkası yenisine bağlansın diye biten hareket gruptan önce durur.
+      let at = i
+      while (at > 0 && w.items[at - 1].linkNext) at--
+      w.items.splice(i, 1)
+      w.items.splice(at, 0, it)
+      w.items.splice(i + 1, 0, fresh)
+      k = i + 1
+    } else {
+      w.items[i] = fresh
+      k = i
+    }
+  }
+  delete w.done
+  setActive(date, k)
+  saveWorkout(w)
+  return k
+}
+
+// Günün bütün hareketlerini kaldırır (yanlış program seçildiyse). Set varsa sorar.
+export async function clearDay(date) {
+  const sets = workoutFor(date).items.reduce((n, it) => n + it.sets.length, 0)
+  if (sets && !(await ask(`Bu antrenman ve ${sets} seti silinsin mi? Geri alınamaz.`))) return false
+  delete active[date]
+  saveWorkout({ date, items: [], note: '' })
+  return true
+}
+
+export function finishWorkout(date) {
+  const w = workoutFor(date)
+  if (!w.items.some((it) => it.sets.length) || w.done) return
+  w.done = true
   saveWorkout(w)
 }

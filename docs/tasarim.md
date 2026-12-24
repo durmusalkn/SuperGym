@@ -73,6 +73,7 @@ gömülü; internet gerekmez, Türkçe karakterler dahil.
 | Hareket kartı | `workout.js` `itemCard` | Ad, özet, "1/3" ya da tik, ⋯. Geçmiş günde açılır: öneri, set satırları, giriş. |
 | Set satırı | `sets.js` `setRows` | Numara (ısınma), kilo, tekrar, çöp kutusu (sorar). |
 | Giriş kutusu | `sets.js` `stepper` | − değer +; değer elle de yazılabilir. Antrenman modunda büyük hali. |
+| İlk kez paneli | `sets.js` `starter` | Orta bölümde sık kullanılan kilo ve tekrarlar; dokununca kutular dolar. |
 | Dinlenme şeridi | `timer.js` `restStrip` | Süre, −15, +15, Atla. Bir kez kurulur; her saniye yalnızca metin değişir (yeniden kurulursa dokunuş kaybolur). |
 | Çubuk satırları | `progress.js` `bars` | Aylık hacim, kas grubu dengesi. |
 | Simge düğmesi | `ui.js` `roundBtn` | 44 px. |

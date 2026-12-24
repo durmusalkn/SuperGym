@@ -8,8 +8,8 @@ import { setsSummary } from '../log.js'
 // Grafikte gösterilebilecek ölçüler.
 const METRICS = {
   weight: [
+    ['1rm', 'Tahmini maksimum', (sets) => Math.max(...sets.map(oneRM)), 'kg'],
     ['max', 'En ağır set', (sets) => Math.max(...sets.map((s) => s.weight || 0)), 'kg'],
-    ['1rm', 'Tahmini 1RM', (sets) => Math.max(...sets.map(oneRM)), 'kg'],
     ['volume', 'Hacim', (sets) => volume(sets), 'kg'],
     ['reps', 'Toplam tekrar', (sets) => sets.reduce((n, s) => n + (s.reps || 0), 0), ''],
   ],
@@ -19,7 +19,9 @@ const METRICS = {
   ],
 }
 
-let metric = { weight: 'max', cardio: 'km' }
+// Seçilmemişse: kiloda tahmini maksimum (tekrar artışını da gösterir), kilosuz harekette
+// tekrar, mesafesiz kardiyoda süre.
+const metric = { weight: null, cardio: null }
 let balanceDays = 7
 
 const pillToggle = (on, text, onclick) =>
@@ -108,8 +110,18 @@ function exerciseProgress(ex) {
 
   const firstBest = Math.max(...hist[0].sets.map((s) => (cardio ? s.km || 0 : s.weight || 0)))
   const recordValue = cardio ? rec.km : rec.weight
-  const gain = recordValue - firstBest
-  const [, label, fn, unit] = METRICS[kind].find((m) => m[0] === metric[kind]) || METRICS[kind][0]
+  // Kilosuz hareketin rekoru tek sette en çok tekrardır.
+  const bestReps = (sets) => Math.max(...sets.map((s) => s.reps || 0))
+  const repRecord = !cardio && !rec.weight ? Math.max(...hist.map((x) => bestReps(x.sets))) : 0
+  const heavier = recordValue - firstBest
+  const stronger = cardio || !rec.weight ? 0 : Math.round((rec.oneRM - Math.max(...hist[0].sets.map(oneRM))) * 2) / 2
+  const gainText = repRecord
+    ? repRecord > bestReps(hist[0].sets) && `+${repRecord - bestReps(hist[0].sets)} tekrar`
+    : heavier > 0
+      ? `+${num(heavier)} ${unitBest}`
+      : stronger > 0 && `tahmini maksimum +${num(stronger)} kg`
+  const active = metric[kind] || (cardio ? (rec.km ? 'km' : 'minutes') : rec.weight ? '1rm' : 'reps')
+  const [, label, fn, unit] = METRICS[kind].find((m) => m[0] === active)
   const points = hist.map((x) => ({ date: x.date, value: fn(x.sets) }))
 
   return [
@@ -122,14 +134,14 @@ function exerciseProgress(ex) {
         h(
           'p',
           {},
-          h('span', { class: 'block text-sm text-muted' }, cardio ? 'En uzun mesafe' : 'Rekor'),
-          h('span', { class: 'text-[44px] font-extrabold leading-none' }, recordValue ? num(recordValue) : '—'),
-          recordValue ? h('span', { class: 'ml-1 font-bold' }, unitBest) : null,
+          h('span', { class: 'block text-sm text-muted' }, cardio ? 'En uzun mesafe' : repRecord ? 'Bir sette en çok' : 'Rekor'),
+          h('span', { class: 'text-[44px] font-extrabold leading-none' }, recordValue || repRecord ? num(recordValue || repRecord) : '—'),
+          recordValue || repRecord ? h('span', { class: 'ml-1 font-bold' }, repRecord ? 'tekrar' : unitBest) : null,
         ),
-        gain > 0 ? h('p', { class: 'pb-1 text-right text-sm font-bold text-coral' }, `İlk kayıttan beri +${num(gain)} ${unitBest}`) : null,
+        gainText ? h('p', { class: 'pb-1 text-right text-sm font-bold text-coral' }, `İlk kayıttan beri ${gainText}`) : null,
       ),
       h('div', { class: 'mt-3' }, chart(points, unit)),
-      h('p', { class: 'mb-3 mt-1 text-center text-xs text-muted' }, `${label}${unit ? ` (${unit})` : ''}, antrenman başına`),
+      h('p', { class: 'mb-3 mt-1 text-center text-xs text-muted' }, `${label}${unit ? ` (${unit})` : ''}, antrenman başına`, active === '1rm' ? h('span', { class: 'block' }, 'Tek tekrarda kaldırabileceğin tahmini kilo; tekrarın artınca da yükselir.') : null),
       h(
         'div',
         { class: 'flex flex-wrap gap-1.5' },
@@ -138,8 +150,8 @@ function exerciseProgress(ex) {
             'button',
             {
               type: 'button',
-              'aria-pressed': metric[kind] === key ? 'true' : 'false',
-              class: `rounded-[14px] px-3 py-2 text-sm font-bold ${metric[kind] === key ? 'bg-text text-ink' : 'bg-surface text-muted'}`,
+              'aria-pressed': active === key ? 'true' : 'false',
+              class: `rounded-[14px] px-3 py-2 text-sm font-bold ${active === key ? 'bg-text text-ink' : 'bg-surface text-muted'}`,
               onclick: () => {
                 metric[kind] = key
                 render()
@@ -155,9 +167,9 @@ function exerciseProgress(ex) {
       { class: 'mt-2.5 grid grid-cols-3 gap-2' },
       cardio
         ? [stat('En uzun süre', rec.minutes ? `${num(rec.minutes)} dk` : '—'), stat('Antrenman', rec.sessions), stat('İlk kayıt', shortDate(hist[0].date))]
-        : [stat('Tahmini 1RM', rec.oneRM ? `${num(Math.round(rec.oneRM * 2) / 2)} kg` : '—'), stat('Antrenman', rec.sessions), stat('İlk kayıt', shortDate(hist[0].date))],
+        : [stat('Tahmini maks.', rec.oneRM ? `${num(Math.round(rec.oneRM * 2) / 2)} kg` : '—'), stat('Antrenman', rec.sessions), stat('İlk kayıt', shortDate(hist[0].date))],
     ),
-    card({ class: 'mt-2.5' }, h('h2', { class: 'mb-3 font-extrabold' }, cardio ? 'Aylık mesafe (km)' : 'Aylık hacim (kg)'), bars(months.map((m) => ({ ...m, text: m.amount ? num(Math.round(m.amount)) : '—' })))),
+    repRecord ? null : card({ class: 'mt-2.5' }, h('h2', { class: 'mb-3 font-extrabold' }, cardio ? 'Aylık mesafe (km)' : 'Aylık hacim (kg)'), bars(months.map((m) => ({ ...m, text: m.amount ? num(Math.round(m.amount)) : '—' })))),
     h(
       'details',
       { class: 'mt-2.5 rounded-[22px] bg-surface' },

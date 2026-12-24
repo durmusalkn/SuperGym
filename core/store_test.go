@@ -389,6 +389,32 @@ func TestUpgradeV4(t *testing.T) {
 	}
 }
 
+func TestUpgradeV5(t *testing.T) {
+	dir := t.TempDir()
+	v5 := `{"app":"SuperGym","version":5,"exercises":[{"id":"x","name":"Squat","group":"Bacak","kind":"weight","restSeconds":180}],
+		"workouts":[{"date":"2026-10-14","items":[{"exerciseId":"x","sets":[{"reps":5,"weight":100}]}]}],
+		"templates":[],"bodyWeights":[],"settings":{"restSeconds":120,"reminderTime":"18:00","snoozeMinutes":10}}`
+	if err := os.WriteFile(filepath.Join(dir, "supergym.json"), []byte(v5), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := OpenStore(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := s.Data()
+	w := d.Workouts[0]
+	if d.Version != schemaVersion || d.Exercises[0].RestSeconds != 180 || w.Done || w.TemplateID != "" || w.Items[0].Closed {
+		t.Fatalf("5. sürüm yükseltilmedi: %+v", d)
+	}
+	w.Done, w.TemplateID, w.Items[0].Closed = true, "p1", true
+	if d, err = s.PutWorkout(w); err != nil {
+		t.Fatal(err)
+	}
+	if w = d.Workouts[0]; !w.Done || w.TemplateID != "p1" || !w.Items[0].Closed {
+		t.Fatalf("yeni alanlar kaydedilmedi: %+v", w)
+	}
+}
+
 func TestNewFieldsValidation(t *testing.T) {
 	s, _ := newTestStore(t)
 	sq := exerciseID(t, s.Data(), "Squat")
@@ -405,6 +431,9 @@ func TestNewFieldsValidation(t *testing.T) {
 		},
 		func() (Data, error) {
 			return s.PutWorkout(Workout{Date: "2026-10-15", Items: []Item{{ExerciseID: sq, Sets: []Set{{Reps: 5, RPE: 11}}}}})
+		},
+		func() (Data, error) {
+			return s.PutWorkout(Workout{Date: "2026-10-15", TemplateID: strings.Repeat("x", 65), Items: []Item{{ExerciseID: sq}}})
 		},
 		func() (Data, error) { return s.AddExercise(Exercise{Name: "A", RepMin: 12, RepMax: 8}) },
 		func() (Data, error) { return s.AddExercise(Exercise{Name: "B", Increment: -1}) },

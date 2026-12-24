@@ -17,21 +17,25 @@ klasöründeki son yedeği de içe aktarabilirsin.
 
 ## Bugün
 
-**Başlamak:** boş günde bir programı seç (örn. Push); hareketleri eklenir ve **Antrenman
+**Başlamak:** en üstte tek bir öneri durur: ilk kez açtığında Full Body, sonra sıradaki
+program (geçen turda bu programdan sonra ne yaptıysan o; örn. Push'tan sonra Pull). Ona ya da
+alttaki başka bir programa dokun; hareketleri eklenir ve **Antrenman
 modu** açılır. "Hareketleri tek tek seç" ile kendi listeni de kurabilirsin; hazır olunca
-**Antrenmana başla**. Bugün için programlı bir alarm kurduysan en üstte "Bugünün programı" çıkar.
+**Antrenmana başla**. Bugün için programlı bir alarm kurduysan öneri o programdır.
 
 **Liste:** antrenmanın genel bakışı. Sağdaki "1/3" yapılan ve planlanan set sayısıdır (son
 üç yapılışın ortancası; yarıda kesilen tek bir gün planı küçültmez). Bir harekete dokununca
 Antrenman modu o hareketten açılır.
 
-**⋯ menüsü:** süperset yapma/ayırma, hareketin notu ve dinlenme süresi, yukarı/aşağı taşıma,
+**⋯ menüsü:** nasıl yapıldığı, başka hareketle değiştirme, süperset yapma/ayırma, hareketin notu ve dinlenme süresi, yukarı/aşağı taşıma,
 antrenmandan çıkarma. Süpersette bağlı hareketler arasında dinlenme olmaz.
 
 **Başka gün:** üstteki ‹ › ile günler arasında gezersin; başlığa dokununca takvim açılır.
 Geçmiş günlerde Antrenman modu yoktur: karta dokun, setleri orada gir (sayaç çalışmaz).
 
 **Antrenman notu ve program:** en altta not ve "Bu antrenmanı program olarak kaydet".
+**Programı kaldır, başka seç** yanlış seçilen programı tek dokunuşla kaldırır; set girdiysen
+**Bu antrenmanı sil** olur ve sorar.
 
 ## Antrenman modu
 
@@ -39,18 +43,30 @@ Her seferinde tek hareket. Kilo, tekrar ve **Tamamla** ekranın altında hep ayn
 ekran sen antrenmandayken kararmaz (15 dakika dokunmazsan pil için bırakır).
 
 1. Kilo ve tekrar, geçen seferin **aynı sıradaki** setiyle dolu gelir. "62,5 kg dene"
-   önerisi varsa öneriyle gelir. − / + ile değiştir ya da sayıya dokunup yaz.
+   önerisi varsa öneriyle gelir. − / + ile değiştir (basılı tutunca hızlanır) ya da sayıya dokunup yaz.
+   Hareketi ilk kez yapıyorsan sık kullanılan kilo ve tekrarlar çıkar, dokunman yeter.
 2. Isınma setiyse **Isınma**'ya dokun.
 3. **Tamamla**.
 
 **Dinlenme** üstte yeşil bir şerittir: −15 / +15, **Atla**. Altındaki "Az önce" satırından
-son setin tekrarını düzeltebilirsin. Süreye dokununca **nefes** ekranı açılır (4 saniye al,
+son setin kilosunu ve tekrarını düzeltebilirsin. Süreye dokununca **nefes** ekranı açılır (4 saniye al,
 6 saniye ver); **Küçült** ya da geri tuşu kapatır. Başka sekmeye geçersen süre küçük bir
 baloncukta sayar, dokununca antrenmana döner. Ekran kilitliyken bildirimde geri sayar;
 bitince telefon titrer ve ses çıkarır.
 
 Dinlenme süresi: genel ayar Plan › Ayarlar'da. Bir harekete özel süre için ⋯ › "Not,
 dinlenme süresi ve hareket ayarları". Isınma setinden sonra en çok 45 saniyedir.
+
+**Yazım hatası:** alışılmadık bir kilo (30 yerine 300) ya da 50'den çok tekrar girersen
+uygulama kaydetmeden önce sorar.
+
+**Nasıl yapılır?** hazır hareketlerin kısa anlatımını açar.
+
+**Alet doluysa:** ⋯ › **Başka hareketle değiştir** aynı kası çalıştıran hareketleri gösterir.
+Set yapmadıysan yeni hareket eskisinin yerine geçer; yaptıysan eskisi o kadarıyla biter,
+yenisi arkasına eklenir. Programın kendisi değişmez.
+
+**Vücut ağırlığı:** barfiks, şınav gibi hareketlerde kilo kutusu ek ağırlıktır; boş bırak.
 
 **Sıradaki hareket:** planlanan setler bitince kendiliğinden açılır. Alet doluysa › ile
 geç; atladığın hareketlere sonda geri dönülür. Fazladan set yapmak istersen ‹ ile dön.
@@ -59,7 +75,8 @@ geç; atladığın hareketlere sonda geri dönülür. Fazladan set yapmak isters
 yapar ya da geri çevirir; çöp kutusu sorarak siler. Rekor kıran setin numarasında "PR" yazar.
 
 **Bitiş:** hepsi bitince özet açılır: süre, set, toplam kilo ve her hareketin geçen sefere
-göre farkı ya da rekoru. Erken bitirmek için ⋯ › **Antrenmanı bitir**; eksik kalanlar gösterilir.
+göre farkı (kilo, aynıysa tekrar) ya da rekoru. Erken bitirmek için ⋯ › **Antrenmanı bitir**
+› **Bitir**; yapılmayanlar en altta yazar, **Devam et** kaldığın yere döner.
 
 ## Takvim
 
@@ -72,8 +89,9 @@ göre farkı ya da rekoru. Erken bitirmek için ⋯ › **Antrenmanı bitir**; e
 ## Gelişim
 
 - Sağ üstten hareket seç.
-- **Rekor ve grafik:** En ağır set, Tahmini 1RM, Hacim ya da Toplam tekrar.
-- Altında tahmini 1RM, antrenman sayısı ve ilk kayıt; sonra son 5 ayın hacmi.
+- **Rekor ve grafik:** Tahmini maksimum (tek tekrarda kaldırabileceğin tahmini kilo; tekrarın
+  artınca da yükselir), En ağır set, Hacim ya da Toplam tekrar. Kilosuz harekette tekrar gösterilir.
+- Altında tahmini maksimum, antrenman sayısı ve ilk kayıt; sonra son 5 ayın hacmi.
 - **Geçmiş:** dokununca açılır; bir güne dokunmak o antrenmanı açar.
 - **Kas grubu dengesi:** son 7 ya da 30 günde her kas grubuna kaç set yaptığın; hiç
   çalışılmayanlar altta yazar.

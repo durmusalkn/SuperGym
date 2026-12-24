@@ -228,6 +228,8 @@ const ICONS = {
   trend: 'M4 18l5-6 4 3 7-9M15 6h5v5',
   dumbbell: 'M3 12h18M6.5 7v10M17.5 7v10',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
+  info: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v5.5M12 7.5h.01',
+  swap: 'M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4',
   bell: 'M6 16V11a6 6 0 0112 0v5l1.5 2h-15zM10 20.5a2 2 0 004 0',
 }
 export const icon = (name, size = 20, color = 'currentColor', width = 2) =>

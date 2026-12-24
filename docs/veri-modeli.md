@@ -7,14 +7,14 @@ Dışa aktarılan yedek dosyası da aynı biçimdedir (ek olarak `exportedAt` al
 Tanımlar: `core/model.go`. Doğrulama: `validateData`. Varsayılanlar ve düzeltmeler:
 `normalize`. Sürüm yükseltme: `upgrade`, `migrateV1`.
 
-Şu anki sürüm: **5** (`schemaVersion`).
+Şu anki sürüm: **6** (`schemaVersion`).
 
 ## Dosyanın tamamı (`Data`)
 
 ```json
 {
   "app": "SuperGym",
-  "version": 5,
+  "version": 6,
   "exportedAt": "2026-10-14T18:40:00+03:00",
   "exercises": [ … ],
   "workouts": [ … ],
@@ -111,6 +111,14 @@ Hareketi ve notu kalmayan gün kaydedilirken silinir.
 
 Sayılar sonlu ve negatif olmayan değerler olmalı. Boş alanlar dosyaya yazılmaz.
 
+Sonradan eklenen alanlar (hepsi isteğe bağlı):
+
+- `done`: kullanıcı antrenmanı bitirdi; Bugün ekranı "devam et" yerine özeti gösterir. Yeni
+  set ya da hareket eklenince arayüz kaldırır.
+- `templateId`: hangi programla başlandığı (en fazla 64 karakter). Program sonradan silinmiş
+  olabilir. "Sırada" önerisi buna bakar.
+- `items[].closed`: planlanan setler bitmeden yeterli sayıldı (hareket başkasıyla değiştirildi).
+
 ## Program (`templates[]`)
 
 ```json
@@ -186,6 +194,7 @@ saklanır, sonra yeni sürüm yazılır.
 | 3 | Isınma seti, RPE, süperset, antrenman saatleri, hareket notu ve hedef aralığı, yedek ve hatırlatma ayarları | `backupDays` = 7, `reminderTime` = 18:00; ağırlık hareketlerine 8–12 / 2,5 kg verilir. |
 | 4 | Hedef kas, puan, hazır programlar ve kopyalar, antrenman alarmları | Hazır listede olup verilerde olmayan hareketler eklenir; `reminderDays`'teki her gün `reminderTime`'da çalan açık bir alarm olur; `prepMinutes` = 60, `snoozeMinutes` = 10. |
 | 5 | Harekete özel dinlenme süresi (`exercises[].restSeconds`) | Değişiklik yok; alan boş kalır, genel ayar kullanılır. |
+| 6 | Antrenmanın programı (`templateId`), bitirildi işareti (`done`), yeterli sayılan hareket (`items[].closed`) | Değişiklik yok; eski antrenmanların programı arayüzde hareketlerinden tahmin edilir. |
 
 **Yeni sürüm eklerken:** `schemaVersion`'ı artır, yeni alanları geriye uyumlu ekle
 (`omitempty`), varsayılanları `normalize`'a ya da `upgrade` içindeki

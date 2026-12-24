@@ -47,6 +47,7 @@ type Item struct {
 	Sets       []Set  `json:"sets"`
 	Note       string `json:"note,omitempty"`
 	LinkNext   bool   `json:"linkNext,omitempty"` // sonraki hareketle süperset
+	Closed     bool   `json:"closed,omitempty"`   // planlanan setler bitmeden yeterli sayıldı (hareket değiştirildi)
 }
 
 // Workout, bir günün antrenmanıdır. Her gün için en fazla bir antrenman olur.
@@ -56,6 +57,9 @@ type Workout struct {
 	Note  string `json:"note,omitempty"`
 	Start string `json:"start,omitempty"` // ilk setin zamanı (RFC 3339)
 	End   string `json:"end,omitempty"`   // son setin zamanı (RFC 3339)
+	Done  bool   `json:"done,omitempty"`  // kullanıcı antrenmanı bitirdi
+	// Hangi programla başlandı; program sonradan silinmiş olabilir.
+	TemplateID string `json:"templateId,omitempty"`
 }
 
 // Template, programdır (örn. "Push"): seçilince hareketleri antrenmana eklenir.
@@ -112,7 +116,7 @@ type Data struct {
 
 const (
 	appName       = "SuperGym"
-	schemaVersion = 5
+	schemaVersion = 6
 	dateLayout    = "2006-01-02"
 
 	KindWeight = "weight"
@@ -421,6 +425,9 @@ func validateData(d Data) error {
 
 	dates := map[string]bool{}
 	for _, w := range d.Workouts {
+		if len(w.TemplateID) > 64 {
+			return fmt.Errorf("%s: program kimliği geçersiz", w.Date)
+		}
 		if !validDate(w.Date) {
 			return fmt.Errorf("geçersiz antrenman tarihi: %q", w.Date)
 		}

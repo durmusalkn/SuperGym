@@ -1,4 +1,5 @@
 // Uygulamanın verisi ve Go sunucusuyla konuşma.
+import { isBodyweightName } from './howto.js'
 
 // Go sunucusunun her açılışta ürettiği anahtar, sayfa adresinde (?t=...) gelir.
 const token = new URLSearchParams(location.search).get('t') || ''
@@ -76,7 +77,7 @@ export function saveWorkout(w) {
     list.sort((a, b) => a.date.localeCompare(b.date))
   }
   state.data.workouts = list
-  return mutate('PUT', `/api/workouts/${w.date}`, { items: w.items, note: w.note || '', start: w.start || '', end: w.end || '' })
+  return mutate('PUT', `/api/workouts/${w.date}`, { items: w.items, note: w.note || '', start: w.start || '', end: w.end || '', done: !!w.done, templateId: w.templateId || '' })
 }
 
 export const hasSets = (w) => w.items.some((it) => it.sets.length > 0)
@@ -109,6 +110,45 @@ export function history(exId) {
 export function lastBefore(exId, date) {
   const h = history(exId).filter((x) => x.date < date)
   return h[h.length - 1] || null
+}
+
+// Vücut ağırlığıyla yapılan hareket: hazır listede öyle işaretli ya da hiç kilo girilmemiş.
+export const isBodyweight = (ex) =>
+  ex.kind === 'weight' && (isBodyweightName(ex) || (history(ex.id).length > 0 && history(ex.id).every((x) => x.sets.every((s) => !s.weight))))
+
+// Antrenmanın programı. Eski kayıtlarda yazmaz; hareketlerinin en az yarısı ortak olan
+// en yakın program sayılır.
+export function templateOf(w) {
+  const list = state.data.templates
+  const own = list.find((t) => t.id === w.templateId)
+  if (own) return own
+  const ids = w.items.map((it) => it.exerciseId)
+  const score = (t) => {
+    const common = t.exerciseIds.filter((id) => ids.includes(id)).length
+    return common / (new Set([...ids, ...t.exerciseIds]).size || 1)
+  }
+  const best = list.map((t) => [score(t), t]).sort((a, b) => b[0] - a[0])[0]
+  return best?.[0] >= 0.5 ? best[1] : null
+}
+
+// Hazır programların doğal sırası.
+const CYCLE = { push: 'pull', pull: 'legs', legs: 'push', upper: 'lower', lower: 'upper', fullbody: 'fullbody' }
+
+// Sıradaki program: bu programdan sonra geçen sefer hangisi yapıldıysa o; ilk turda hazır
+// programların doğal sırası; o da yoksa en uzun süredir yapılmayan. lastDone: id → tarih.
+export function programPlan(date) {
+  const done = state.data.workouts.filter((w) => w.date < date && hasSets(w)).map((w) => ({ date: w.date, t: templateOf(w) })).filter((x) => x.t)
+  const lastDone = {}
+  for (const x of done) lastDone[x.t.id] = x.date
+  const usable = (t) => (t?.exerciseIds.length ? t : null)
+  const last = done[done.length - 1]
+  if (!last) return { next: null, lastDone }
+  let next = null
+  for (let k = done.length - 2; k >= 0 && !next; k--) if (done[k].t.id === last.t.id) next = usable(done[k + 1].t)
+  // Aynı program üst üste yapıldıysa doğal sıra daha doğru bir tahmindir.
+  if (!next || next.id === last.t.id) next = usable(state.data.templates.find((t) => t.builtin && t.builtin === CYCLE[last.t.builtin])) || next
+  next ||= usable(state.data.templates.find((t) => t.id === Object.keys(lastDone).sort((a, b) => lastDone[a].localeCompare(lastDone[b]))[0]))
+  return { next, lastDone }
 }
 
 // Tahmini tek tekrar maksimumu (Epley).

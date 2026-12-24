@@ -1,20 +1,22 @@
 // Antrenman modu: her seferinde tek hareket. Kilo, tekrar ve "Tamamla" ekranın altında hep
 // aynı yerde durur; dinlenme ekranı kaplamaz, üstlerinde bir şerit olarak görünür.
 import { h, today, num, hoursMinutes } from '../util.js'
-import { state, exercise, workoutFor, saveWorkout, lastBefore, records, volume, workSets, workoutMinutes } from '../state.js'
+import { exercise, workoutFor, saveWorkout, lastBefore, records, volume, workSets, workoutMinutes } from '../state.js'
 import { go, render, button, icon, roundBtn } from '../ui.js'
 import { pickExercise } from '../sheets.js'
 import { startRest, stopRest, restStrip } from '../timer.js'
-import { activeIndex, setActive, allFinished, finished, planned, addSet, addExercise, prefill, restFor, setsSummary } from '../log.js'
-import { setEntry, setRows, hints, itemMenu } from '../sets.js'
+import { activeIndex, setActive, allFinished, finished, planned, addSet, addExercise, prefill, restFor, setsSummary, finishWorkout, clearDay } from '../log.js'
+import { setEntry, setRows, hints, itemMenu, starter, howtoButton } from '../sets.js'
 
 let summaryDate = null // bu günün özeti açık
+let resumed = null // bitirildikten sonra devam edilen gün
 let justDone = null // son tamamlanan set: { date, exerciseId, set }
 
 export function openSession(i) {
   const date = today()
   const w = workoutFor(date)
-  summaryDate = i == null && allFinished(date, w) ? date : null
+  summaryDate = i == null && (w.done || allFinished(date, w)) ? date : null
+  resumed = i != null ? date : null
   if (i != null) setActive(date, i)
   go('#/calis')
 }
@@ -28,6 +30,7 @@ function openSummary() {
 
 const toList = () => go(`#/antrenman/${today()}`, true)
 const select = (date, i) => {
+  resumed = date
   setActive(date, i)
   summaryDate = null
   render()
@@ -56,13 +59,15 @@ export function sessionView() {
     queueMicrotask(toList)
     return h('div')
   }
-  if (summaryDate === date) return summaryView(date, w)
+  // Bitirilmiş antrenmana yeniden girilince (örn. uygulama kapanıp açılınca) özet gelir.
+  if (summaryDate === date || (w.done && resumed !== date)) return summaryView(date, w)
 
   const i = activeIndex(date, w)
   const it = w.items[i]
   const ex = exercise(it.exerciseId)
   const last = lastBefore(ex.id, date)
   const n = w.items.length
+  const entry = setEntry(date, i, { big: true, onDone: (set) => complete(date, i, set) })
   const linkedTo = it.linkNext ? w.items[i + 1] : i > 0 && w.items[i - 1].linkNext ? w.items[i - 1] : null
 
   return shell(
@@ -92,7 +97,9 @@ export function sessionView() {
         () =>
           itemMenu(date, i, [
             ['plus', 'Başka hareket ekle', () => addAnother(date, w)],
-            ['check', 'Antrenmanı bitir', openSummary],
+            w.items.some((x) => x.sets.length)
+              ? ['check', 'Antrenmanı bitir', openSummary]
+              : ['x', 'Programı kaldır, başka seç', async () => (await clearDay(date)) && render()],
           ]),
         'Diğer işlemler',
       ),
@@ -109,6 +116,8 @@ export function sessionView() {
       ),
       linkedTo ? h('p', { class: 'mt-1 flex items-center gap-1.5 text-sm font-bold text-lav' }, icon('link', 14), `Süperset: ${exercise(linkedTo.exerciseId).name}`) : null,
       hints(date, it, ex),
+      howtoButton(ex),
+      starter(date, i, entry),
       setRows(date, i),
       finished(date, it) ? nextButton(date, w, i) : null,
     ),
@@ -116,7 +125,7 @@ export function sessionView() {
       'div',
       { class: 'shrink-0' },
       restPanel(date),
-      setEntry(date, i, { big: true, onDone: (set) => complete(date, i, set) }),
+      entry.el,
     ),
   )
 }
@@ -168,26 +177,35 @@ function restPanel(date) {
 }
 
 function fixLast(date) {
-  // Kayıt cevabı geldiğinde veri yenilenir; set bu yüzden sırasıyla değil yeniden bulunur.
-  const item = () => workoutFor(date).items.find((it) => it.exerciseId === justDone.exerciseId)
-  const last = () => item()?.sets.at(-1)
+  // Kayıt cevabı geldiğinde veri yenilenir; set bu yüzden her seferinde yeniden bulunur.
+  const last = () => workoutFor(date).items.find((it) => it.exerciseId === justDone.exerciseId)?.sets.at(-1)
   const ex = exercise(justDone.exerciseId)
-  if (!last() || !ex || ex.kind === 'cardio') return null
-  const change = (d) => {
-    const s = last()
-    if (!s || s.reps + d < 1) return
-    s.reps += d
+  const s = last()
+  if (!s || !ex || ex.kind === 'cardio') return null
+  const change = (key, d, min) => {
+    const cur = last()
+    const v = Math.round(((cur?.[key] || 0) + d) * 100) / 100
+    if (!cur || v < min) return
+    cur[key] = v
     saveWorkout(workoutFor(date))
     render()
   }
-  const btn = (text, d, label) =>
-    h('button', { type: 'button', 'aria-label': label, class: 'h-12 w-14 shrink-0 rounded-[14px] bg-white text-2xl font-bold text-mint active:opacity-70', onclick: () => change(d) }, text)
+  const part = (key, step, min, unit, label) => {
+    const btn = (text, d, verb) =>
+      h('button', { type: 'button', 'aria-label': `Son setin ${label} ${verb}`, class: 'h-12 w-11 shrink-0 touch-manipulation rounded-[14px] bg-white text-2xl font-bold text-mint active:opacity-70', onclick: () => change(key, d, min) }, text)
+    return h(
+      'div',
+      { class: 'flex min-w-0 flex-1 items-center' },
+      btn('−', -step, 'azalt'),
+      h('span', { class: 'min-w-0 flex-1 text-center leading-none' }, h('span', { class: 'block font-extrabold tabular-nums' }, num(s[key])), h('span', { class: 'text-[11px] text-[#3f6a61]' }, unit)),
+      btn('+', step, 'artır'),
+    )
+  }
   return h(
     'div',
-    { class: 'flex items-center gap-2 px-2 pb-2 pt-1' },
-    h('p', { class: 'min-w-0 flex-1 pl-2 leading-tight' }, h('span', { class: 'block truncate text-xs text-[#3f6a61]' }, `Az önce: ${ex.name}`), h('span', { class: 'block truncate font-extrabold tabular-nums' }, `${setsSummary([last()])} tekrar`)),
-    btn('−', -1, 'Son setin tekrarını azalt'),
-    btn('+', 1, 'Son setin tekrarını artır'),
+    { class: 'px-2 pb-2 pt-1' },
+    h('p', { class: 'truncate px-1 pb-0.5 text-xs text-[#3f6a61]' }, `Az önce: ${ex.name}${s.warmup ? ', ısınma' : ''}`),
+    h('div', { class: 'flex gap-3' }, part('weight', ex.increment || 2.5, 0, 'kg', 'kilosunu'), part('reps', 1, 1, 'tekrar', 'tekrarını')),
   )
 }
 
@@ -212,44 +230,53 @@ function summaryView(date, w) {
   })
   note.value = w.note || ''
 
+  const left = missing.length && !w.done
+  const compared = done.some((it) => lastBefore(it.exerciseId, date))
+  const title = !sets ? 'Henüz set girmedin' : left ? 'Bitiriyor musun?' : 'Antrenman bitti'
+  const sub = !sets ? '' : left ? `Şu ana kadar ${sets} set yaptın, ${missing.length} hareket duruyor.` : 'Eline sağlık.'
+
   return shell(
     h(
       'div',
       { class: 'min-h-0 flex-1 overflow-y-auto pb-4 pt-4' },
-      h('h1', { class: 'text-[30px] font-extrabold leading-tight' }, !sets ? 'Henüz set girmedin' : missing.length ? 'Bitirmeden önce' : 'Antrenman bitti'),
+      h('h1', { class: 'text-[30px] font-extrabold leading-tight' }, title),
+      sub ? h('p', { class: 'mt-1 text-muted' }, sub) : null,
+      sets ? h('div', { class: 'mt-4 grid grid-cols-3 gap-2' }, stat(workoutMinutes(w) ? hoursMinutes(workoutMinutes(w)) : '—', 'süre'), stat(num(sets), 'set'), stat(num(vol), 'toplam kg')) : null,
+      done.length ? h('h2', { class: 'mt-6 px-1 text-[17px] font-extrabold' }, compared ? 'Geçen sefere göre' : 'Bugün yaptıkların') : null,
+      done.length && !compared ? h('p', { class: 'px-1 text-sm text-muted' }, 'Bir dahaki sefere ne kadar geliştiğini burada göreceksin.') : null,
+      h('div', { class: 'mt-2 space-y-2' }, done.map((it) => resultRow(date, it, w.items.indexOf(it), compared))),
+      sets ? note : null,
       missing.length
         ? h(
             'section',
-            { class: 'mt-3' },
-            h('p', { class: 'text-sm text-muted' }, 'Bunlar eksik kaldı. Yapacaksan dokun, yoksa bitirebilirsin.'),
+            { class: 'mt-6' },
+            h('h2', { class: 'px-1 text-[17px] font-extrabold' }, 'Yapılmayanlar'),
             h(
               'div',
-              { class: 'mt-2 space-y-2' },
+              { class: 'mt-2 divide-y divide-line overflow-hidden rounded-[18px] bg-surface' },
               missing.map(([it, k]) =>
                 h(
                   'button',
-                  { type: 'button', class: 'flex min-h-14 w-full items-center gap-3 rounded-[18px] bg-line px-4 py-2 text-left font-extrabold active:opacity-80', onclick: () => select(date, k) },
+                  { type: 'button', class: 'flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left active:bg-line', onclick: () => select(date, k) },
                   h('span', { class: 'min-w-0 flex-1' }, exercise(it.exerciseId).name),
-                  h('span', { class: 'text-sm' }, `${workSets(it.sets).length}/${planned(date, it)} set`),
+                  h('span', { class: 'text-sm text-muted' }, `${workSets(it.sets).length}/${planned(date, it)} set`),
                   icon('right', 18),
                 ),
               ),
             ),
           )
         : null,
-      sets ? h('div', { class: 'mt-4 grid grid-cols-3 gap-2' }, stat(workoutMinutes(w) ? hoursMinutes(workoutMinutes(w)) : '—', 'süre'), stat(num(sets), 'set'), stat(num(vol), 'toplam kg')) : null,
-      done.length ? h('h2', { class: 'mt-6 px-1 text-[17px] font-extrabold' }, 'Geçen sefere göre') : null,
-      h('div', { class: 'mt-2 space-y-2' }, done.map((it) => resultRow(date, it, w.items.indexOf(it)))),
-      note,
+      h('button', { type: 'button', class: 'mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-[20px] border-2 border-dashed border-zinc-700 font-bold text-muted active:bg-line', onclick: () => addAnother(date, w) }, icon('plus', 20), 'Hareket ekle'),
     ),
     h(
       'div',
       { class: 'flex shrink-0 gap-2 pt-2' },
-      button('Hareket ekle', () => addAnother(date, w), 'secondary', 'h-16 font-bold'),
+      missing.length ? button('Devam et', () => select(date, missing[0][1]), 'secondary', 'h-16 font-bold') : null,
       button(
-        sets ? 'Bitir' : 'Listeye dön',
+        !sets ? 'Listeye dön' : w.done ? 'Kapat' : 'Bitir',
         () => {
-          summaryDate = null
+          finishWorkout(date)
+          summaryDate = resumed = null
           toList()
         },
         'primary',
@@ -259,32 +286,35 @@ function summaryView(date, w) {
   )
 }
 
-// Hareketin bugünkü sonucu: rekor, yoksa geçen seferle toplam kilo (kilosuzsa tekrar) farkı.
-function resultRow(date, it, k) {
-  const ex = exercise(it.exerciseId)
-  const cardio = ex.kind === 'cardio'
-  const work = workSets(it.sets)
-  const last = lastBefore(ex.id, date)
-  const rec = records(ex.id, date)
-  const top = Math.max(0, ...work.map((s) => s.weight || 0))
+// Hareketin bugünkü sonucu, geçen seferle karşılaştırarak: önce rekor, sonra en ağır
+// kilodaki fark, kilo aynıysa toplam tekrar farkı.
+function compareText(ex, work, last, rec) {
+  if (!last) return ['ilk kez', false]
   const total = (sets, key) => sets.reduce((n, s) => n + (s[key] || 0), 0)
-  let text = 'ilk kez'
-  let good = false
-  if (last && work.length) {
-    const [now, before, unit] = cardio
-      ? [total(work, 'minutes'), total(last.sets, 'minutes'), 'dk']
-      : volume(work) || volume(last.sets)
-        ? [volume(work), volume(last.sets), 'kg']
-        : [total(work, 'reps'), total(last.sets, 'reps'), 'tekrar']
-    const diff = Math.round((now - before) * 10) / 10
-    good = diff > 0
-    text = diff ? `${diff > 0 ? '+' : '−'}${num(Math.abs(diff))} ${unit}` : 'aynı'
-    if (!cardio && top > rec.weight) [text, good] = [`Rekor ${num(top)} kg`, true]
+  const top = (sets) => Math.max(0, ...sets.map((s) => s.weight || 0))
+  const signed = (d, unit) => `${d > 0 ? '+' : '−'}${num(Math.abs(d))} ${unit}`
+  if (ex.kind === 'cardio') {
+    for (const [key, unit] of [['km', 'km'], ['minutes', 'dk']]) {
+      const d = total(work, key) - total(last.sets, key)
+      if (Math.abs(d) >= 0.01) return [signed(d, unit), d > 0]
+    }
+    return ['aynı', false]
   }
+  if (top(work) > rec.weight) return [`Rekor ${num(top(work))} kg`, true]
+  const kg = top(work) - top(last.sets)
+  if (kg) return [`${num(Math.abs(kg))} kg ${kg > 0 ? 'daha ağır' : 'daha hafif'}`, kg > 0]
+  const reps = total(work, 'reps') - total(last.sets, 'reps')
+  return reps ? [signed(reps, 'tekrar'), reps > 0] : ['aynı', false]
+}
+
+function resultRow(date, it, k, compared) {
+  const ex = exercise(it.exerciseId)
+  const work = workSets(it.sets)
+  const [text, good] = compared && work.length ? compareText(ex, work, lastBefore(ex.id, date), records(ex.id, date)) : ['', false]
   return h(
     'button',
     { type: 'button', class: 'flex w-full items-center gap-3 rounded-[18px] bg-surface px-4 py-3 text-left active:bg-line', onclick: () => select(date, k) },
-    h('span', { class: 'min-w-0 flex-1' }, h('span', { class: 'block truncate font-extrabold' }, ex.name), h('span', { class: 'block truncate text-sm text-muted' }, setsSummary(work, cardio) || 'yalnızca ısınma')),
-    h('span', { class: `shrink-0 text-sm font-extrabold ${good ? 'text-mint' : 'text-muted'}` }, work.length ? text : ''),
+    h('span', { class: 'min-w-0 flex-1' }, h('span', { class: 'block truncate font-extrabold' }, ex.name), h('span', { class: 'block truncate text-sm text-muted' }, setsSummary(work, ex.kind === 'cardio') || 'yalnızca ısınma')),
+    text ? h('span', { class: `shrink-0 text-sm font-extrabold ${good ? 'text-mint' : 'text-muted'}` }, text) : null,
   )
 }

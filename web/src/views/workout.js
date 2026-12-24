@@ -1,11 +1,12 @@
 // Bugün / gün ekranı: günün hareketleri alt alta kartlar. Bugünün setleri Antrenman modunda
 // (session.js) girilir; geçmiş günlerde kart açılır ve setler burada yazılır.
-import { h, today, addDays, longDate, relativeDay, isValidDate, WEEKDAYS, parseDate } from '../util.js'
-import { state, exercise, workoutFor, saveWorkout, lastBefore, workSets } from '../state.js'
+import { h, today, addDays, longDate, relativeDay, isValidDate, WEEKDAYS, parseDate, daysAgo } from '../util.js'
+import { state, exercise, workoutFor, saveWorkout, lastBefore, workSets, programPlan } from '../state.js'
 import { go, render, button, icon, roundBtn } from '../ui.js'
 import { pickExercise, editTemplate } from '../sheets.js'
-import { activeIndex, setActive, planned, finished, allFinished, setsSummary, summaryText, addSet, addExercise, addTemplate } from '../log.js'
-import { setEntry, setRows, hints, itemMenu } from '../sets.js'
+import { activeIndex, setActive, planned, finished, allFinished, setsSummary, summaryText, addSet, addExercise, addTemplate, clearDay } from '../log.js'
+import { setEntry, setRows, hints, itemMenu, starter, howtoButton } from '../sets.js'
+import { stopRest } from '../timer.js'
 import { openSession } from './session.js'
 
 export function workoutView(arg) {
@@ -69,7 +70,7 @@ function dayProgress(date, w) {
   return h(
     'div',
     { class: 'mt-4' },
-    h('p', { class: 'mb-1.5 text-sm font-bold' }, count === w.items.length ? 'Bütün hareketler bitti' : `${w.items.length} hareketten ${count} tanesi bitti`),
+    h('p', { class: 'mb-1.5 text-sm font-bold' }, w.done ? 'Antrenman bitti' : count === w.items.length ? 'Bütün hareketler bitti' : `${w.items.length} hareketten ${count} tanesi bitti`),
     h('div', { class: 'h-2.5 overflow-hidden rounded-full bg-line', 'aria-hidden': 'true' }, h('div', { class: 'h-full rounded-full bg-coral', style: `width:${all ? (done / all) * 100 : 0}%` })),
   )
 }
@@ -93,7 +94,7 @@ function added(date, exId) {
 
 function startButton(date, w) {
   const started = w.items.some((it) => it.sets.length)
-  const text = !started ? 'Antrenmana başla' : allFinished(date, w) ? 'Özeti gör' : 'Antrenmana devam et'
+  const text = !started ? 'Antrenmana başla' : w.done || allFinished(date, w) ? 'Özeti gör' : 'Antrenmana devam et'
   return h('button', { type: 'button', class: 'mt-4 flex h-16 w-full items-center justify-center gap-2 rounded-[20px] bg-coral text-lg font-extrabold text-white active:opacity-85', onclick: () => openSession() }, text, icon('right', 22))
 }
 
@@ -105,42 +106,50 @@ function alarmProgram(date) {
   return alarm ? state.data.templates.find((t) => t.id === alarm.templateId) : null
 }
 
+// Programın çalıştırdığı kas grupları, hareket sırasıyla: "Göğüs, Omuz, Kol".
+const groupsOf = (t) => [...new Set(t.exerciseIds.map((id) => exercise(id)?.group).filter(Boolean))].join(', ')
+
+// Boş gün: üstte tek bir öneri (alarmın programı, sıradaki program ya da ilk kez açana Full
+// Body), altında diğer programlar.
 function emptyDay(date, w) {
   const templates = state.data.templates.filter((t) => t.exerciseIds.length)
-  const planned = alarmProgram(date)
-  const names = (t) => t.exerciseIds.map((id) => exercise(id)?.name).filter(Boolean).join(', ')
+  const { next, lastDone } = programPlan(date)
+  const alarm = alarmProgram(date)
+  const first = !state.data.workouts.some((x) => x.items.length)
+  const lead = date !== today() ? null : alarm || next || (first ? templates.find((t) => t.builtin === 'fullbody') : null)
+  const tag = lead === alarm && alarm ? 'Bugünün programı' : first ? 'İlk antrenmanın için' : 'Sırada'
+  const when = (t) => (lastDone[t.id] ? `En son ${daysAgo(lastDone[t.id])}` : '')
+  const rest = templates.filter((t) => t !== lead)
   return h(
     'div',
     { class: 'mt-6' },
-    planned
+    lead
       ? h(
           'button',
-          { type: 'button', class: 'mb-6 flex w-full items-center gap-3 rounded-[26px] bg-coral p-5 text-left text-white active:opacity-90', onclick: () => applyTemplate(date, planned) },
+          { type: 'button', class: 'mb-6 flex w-full items-center gap-3 rounded-[26px] bg-coral p-5 text-left text-white active:opacity-90', onclick: () => applyTemplate(date, lead) },
           h(
             'span',
             { class: 'min-w-0 flex-1' },
-            h('span', { class: 'block text-sm font-bold' }, 'Bugünün programı'),
-            h('span', { class: 'block truncate text-[28px] font-extrabold leading-tight' }, planned.name),
-            h('span', { class: 'mt-1 block text-sm' }, names(planned)),
+            h('span', { class: 'block text-sm font-bold' }, tag),
+            h('span', { class: 'block truncate text-[28px] font-extrabold leading-tight' }, lead.name),
+            h('span', { class: 'mt-1 block text-sm' }, first ? 'Bütün vücudu tek günde çalıştırır; başlamak için en kolayı.' : [`${lead.exerciseIds.length} hareket: ${groupsOf(lead)}`, when(lead)].filter(Boolean).join('. ')),
           ),
           icon('right', 24),
         )
       : null,
-    h('h1', { class: 'px-1 text-[17px] font-extrabold' }, date === today() ? 'Ne çalışıyorsun?' : 'Bu gün için kayıt yok'),
-    templates.length
+    h('h1', { class: 'px-1 text-[17px] font-extrabold' }, date !== today() ? 'Bu gün için kayıt yok' : lead ? 'Ya da başka bir program' : 'Ne çalışıyorsun?'),
+    rest.length
       ? h(
           'div',
           { class: 'mt-3 space-y-2' },
-          templates
-            .filter((t) => t !== planned)
-            .map((t) =>
-              h(
-                'button',
-                { type: 'button', class: 'flex w-full items-center gap-3 rounded-[22px] bg-surface p-4 text-left active:bg-line', onclick: () => applyTemplate(date, t) },
-                h('span', { class: 'min-w-0 flex-1' }, h('span', { class: 'block truncate font-extrabold' }, t.name), h('span', { class: 'block truncate text-sm text-muted' }, `${t.exerciseIds.length} hareket: ${names(t)}`)),
-                icon('right', 18),
-              ),
+          rest.map((t) =>
+            h(
+              'button',
+              { type: 'button', class: 'flex w-full items-center gap-3 rounded-[22px] bg-surface p-4 text-left active:bg-line', onclick: () => applyTemplate(date, t) },
+              h('span', { class: 'min-w-0 flex-1' }, h('span', { class: 'block truncate font-extrabold' }, t.name), h('span', { class: 'block truncate text-sm text-muted' }, [groupsOf(t), when(t)].filter(Boolean).join(' · '))),
+              icon('right', 18),
             ),
+          ),
         )
       : null,
     h(
@@ -155,6 +164,11 @@ function emptyDay(date, w) {
     ),
     w.note ? dayFooter(date, w) : null,
   )
+}
+
+function openBody(date, i, it, ex) {
+  const entry = setEntry(date, i, { onDone: (set) => addSet(date, i, set) && openItem(date) })
+  return [hints(date, it, ex), howtoButton(ex), starter(date, i, entry), setRows(date, i), entry.el]
 }
 
 // Hareket kartı. Bugün: dokununca Antrenman modu o harekette açılır. Geçmiş gün: kart
@@ -195,7 +209,7 @@ function itemCard(date, i, open) {
         ),
         h('button', { type: 'button', 'aria-label': `${ex.name}: diğer işlemler`, class: 'flex h-14 w-11 shrink-0 items-center justify-center rounded-[14px] text-muted active:bg-line', onclick: () => itemMenu(date, i) }, icon('more', 20)),
       ),
-      open ? [hints(date, it, ex), setRows(date, i), setEntry(date, i, { onDone: (set) => addSet(date, i, set) && openItem(date) })] : null,
+      open ? openBody(date, i, it, ex) : null,
     ),
   )
 }
@@ -217,7 +231,24 @@ function dayFooter(date, w) {
     { class: 'mt-5 space-y-3' },
     note,
     w.items.length
-      ? h('div', { class: 'text-center' }, button('Bu antrenmanı program olarak kaydet', () => editTemplate(null, w.items.map((it) => it.exerciseId)), 'ghost', 'py-1 text-sm'))
+      ? h(
+          'div',
+          { class: 'flex flex-col items-center gap-1' },
+          button('Bu antrenmanı program olarak kaydet', () => editTemplate(null, w.items.map((it) => it.exerciseId)), 'ghost', 'min-h-11 py-1 text-sm'),
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'min-h-11 px-5 text-sm font-bold text-[#a3202f] active:opacity-70',
+              onclick: async () => {
+                if (!(await clearDay(date))) return
+                if (date === today()) stopRest()
+                render()
+              },
+            },
+            w.items.some((it) => it.sets.length) ? 'Bu antrenmanı sil' : 'Programı kaldır, başka seç',
+          ),
+        )
       : null,
   )
 }
