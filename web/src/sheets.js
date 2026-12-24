@@ -16,8 +16,9 @@ function grouped(list) {
   )
 }
 
-// Antrenmana eklenecek hareketi seçtirir. added: antrenmanda zaten olanların ID'leri.
-export function pickExercise(onPick, added = new Set()) {
+// Antrenmana eklenecek hareketi seçtirir. added: antrenmanda zaten olanların ID'leri; near:
+// o an yapılan hareket (yeni hareket oluşturulursa kas grubu ondan gelir).
+export function pickExercise(onPick, added = new Set(), near = null) {
   const list = h('div', { class: 'space-y-4' })
   const search = input({ placeholder: 'Ara…', type: 'search', oninput: () => fill() })
 
@@ -51,7 +52,7 @@ export function pickExercise(onPick, added = new Set()) {
         'div',
         { class: 'rounded-[22px] border border-dashed border-zinc-700 p-3 text-center' },
         h('p', { class: 'mb-2 text-sm text-zinc-400' }, matches.length ? 'Aradığın yok mu?' : 'Bu adla bir hareket yok.'),
-        button('+ Yeni hareket oluştur', () => editExercise(null, { name: search.value.trim(), onCreated: onPick }), 'secondary'),
+        button('+ Yeni hareket oluştur', () => editExercise(null, { name: search.value.trim(), onCreated: onPick, near }), 'secondary'),
       ),
     )
   }
@@ -61,11 +62,11 @@ export function pickExercise(onPick, added = new Set()) {
 }
 
 // Hareket ekler/düzenler. ex null ise yeni hareket.
-export function editExercise(ex, { name = '', onCreated } = {}) {
+export function editExercise(ex, { name = '', onCreated, near = null } = {}) {
   const isNew = !ex
   const usedBefore = !isNew && history(ex.id).length > 0
   const nameInput = input({ value: ex?.name ?? name, placeholder: 'Hareket adı (örn. Hip Thrust)', maxlength: 60 })
-  const groupSelect = select({ value: ex?.group ?? 'Diğer' }, GROUPS.map((g) => [g, g]))
+  const groupSelect = select({ value: ex?.group ?? near?.group ?? '' }, [...(isNew ? [['', 'Seç…']] : []), ...GROUPS.map((g) => [g, g])])
   // Hedef kas: seçili grubun kasları. Hazır programlar hareketleri buna göre seçer.
   const muscleBox = h('div', {})
   let muscleSelect
@@ -74,7 +75,7 @@ export function editExercise(ex, { name = '', onCreated } = {}) {
     muscleSelect = select({ value }, [['', '—'], ...list.map((m) => [m, m])])
     muscleBox.replaceChildren(list.length ? field('Hedef kas', muscleSelect, 'Hazır programlar (Push, Pull, Legs…) hareketleri hedef kasa ve puanına göre seçer.') : '')
   }
-  fillMuscles(ex?.muscle ?? '')
+  fillMuscles(ex?.muscle ?? near?.muscle ?? '')
   let rating = ex?.rating || 0
   const kindSelect = select({ value: ex?.kind ?? 'weight', disabled: usedBefore }, KINDS)
   // Artırma önerisi için hedef tekrar aralığı ve ağırlık artışı (yalnızca ağırlık hareketleri).
@@ -110,8 +111,21 @@ export function editExercise(ex, { name = '', onCreated } = {}) {
   const showProgression = () => progression.classList.toggle('hidden', kindSelect.value !== 'weight')
   kindSelect.onchange = showProgression
   showProgression()
+  // Yeni harekette kas grubu tek dokunuşla seçilir.
+  const groupChips = h('div', { class: 'flex flex-wrap gap-2', role: 'group', 'aria-label': 'Kas grubu' })
+  const paintChips = () =>
+    groupChips.replaceChildren(
+      ...GROUPS.map((g) =>
+        h('button', { type: 'button', 'aria-pressed': groupSelect.value === g ? 'true' : 'false', class: `h-11 rounded-[14px] px-3.5 text-sm font-bold ${groupSelect.value === g ? 'bg-text text-ink' : 'bg-line text-muted'}`, onclick: () => {
+          groupSelect.value = g
+          groupSelect.onchange()
+        } }, g),
+      ),
+    )
+  paintChips()
   groupSelect.onchange = () => {
     fillMuscles('')
+    paintChips()
     if (isNew && groupSelect.value === 'Kardiyo') {
       kindSelect.value = 'cardio'
       showProgression()
@@ -134,6 +148,7 @@ export function editExercise(ex, { name = '', onCreated } = {}) {
       restSeconds: Number(restSelect.value),
     }
     if (!body.name) return show('Hareket adını yazın.', false)
+    if (!body.group) return show('Kas grubunu seç.', false)
     if (weight && (!body.repMin || !body.repMax || body.repMin > body.repMax)) return show('Hedef tekrar aralığı geçersiz (örn. 8 – 12).', false)
     try {
       if (isNew) {
@@ -169,6 +184,9 @@ export function editExercise(ex, { name = '', onCreated } = {}) {
     }
   }
 
+  // Yeni harekette seyrek gereken ayarlar kapalı gelir; varsayılanları çoğuna uyar.
+  const details = (...fields) =>
+    isNew ? [h('details', { class: 'rounded-[22px] bg-surface p-4' }, h('summary', { class: 'cursor-pointer font-bold' }, 'Diğer ayarlar (isteğe bağlı)'), h('div', { class: 'mt-4 space-y-4' }, fields))] : fields
   const rec = isNew ? null : records(ex.id)
   openSheet(
     isNew ? 'Yeni hareket' : 'Hareketi düzenle',
@@ -176,14 +194,16 @@ export function editExercise(ex, { name = '', onCreated } = {}) {
       'div',
       { class: 'space-y-4' },
       field('Ad', nameInput),
-      field('Kas grubu', groupSelect),
+      field('Kas grubu', isNew ? groupChips : groupSelect),
       muscleBox,
+      ...details(
       field('Puanın', h('div', {}, stars(rating, (v) => (rating = v), 30)), 'Sevdiğin hareketlere yüksek puan ver; 1 puan verdiğin hareket programlara seçilmez.'),
       field('Tür', kindSelect, usedBefore ? 'Antrenmanlarda kullanıldığı için tür değiştirilemez.' : null),
       progression,
       field('Set sonrası dinlenme', restSelect, 'Ağır hareketlere uzun, küçük kaslara kısa süre verebilirsin. Isınmadan sonra en çok 45 sn.'),
       field('Not (antrenmanda hareketin altında görünür)', noteInput),
-      button(isNew ? 'Ekle' : 'Kaydet', save, 'primary', 'w-full'),
+      ),
+      isNew ? h('div', { class: 'sticky -bottom-8 -mx-5 bg-ink px-5 pb-4 pt-3' }, button('Ekle', save, 'primary', 'h-14 w-full text-lg')) : button('Kaydet', save, 'primary', 'w-full'),
       !isNew && rec.sessions
         ? h(
             'div',

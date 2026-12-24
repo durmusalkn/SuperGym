@@ -453,6 +453,32 @@ func TestTemplateSets(t *testing.T) {
 	}
 }
 
+func TestWorkoutPause(t *testing.T) {
+	dir := t.TempDir()
+	v7 := `{"app":"SuperGym","version":7,"exercises":[{"id":"x","name":"Squat","group":"Bacak","kind":"weight"}],
+		"workouts":[{"date":"2026-10-14","items":[{"exerciseId":"x","sets":[{"reps":5,"weight":60}],"target":5}],"done":true}],
+		"templates":[],"bodyWeights":[],"settings":{"restSeconds":120,"reminderTime":"18:00","snoozeMinutes":10}}`
+	if err := os.WriteFile(filepath.Join(dir, "supergym.json"), []byte(v7), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := OpenStore(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := s.Data().Workouts[0]
+	if s.Data().Version != schemaVersion || w.Pause != 0 || !w.Done || w.Items[0].Target != 5 {
+		t.Fatalf("7. sürüm yükseltilmedi: %+v", w)
+	}
+	w.Pause = 540
+	if d, err := s.PutWorkout(w); err != nil || d.Workouts[0].Pause != 540 {
+		t.Fatalf("ara kaydedilmedi: %v", err)
+	}
+	w.Pause = -1
+	if _, err := s.PutWorkout(w); err == nil {
+		t.Fatal("eksi ara kabul edildi")
+	}
+}
+
 func TestNewFieldsValidation(t *testing.T) {
 	s, _ := newTestStore(t)
 	sq := exerciseID(t, s.Data(), "Squat")

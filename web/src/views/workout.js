@@ -2,7 +2,7 @@
 // (session.js) girilir; geçmiş günlerde kart açılır ve setler burada yazılır.
 import { h, addDays, longDate, relativeDay, isValidDate, WEEKDAYS, parseDate, daysAgo } from '../util.js'
 import { state, exercise, workoutFor, saveWorkout, lastBefore, workSets, programPlan, currentDay } from '../state.js'
-import { go, render, button, icon, roundBtn } from '../ui.js'
+import { go, render, button, icon, roundBtn, openSheet, closeSheet } from '../ui.js'
 import { pickExercise, editTemplate } from '../sheets.js'
 import { activeIndex, setActive, planned, finished, allFinished, setsSummary, summaryText, addSet, addExercise, addTemplate, clearDay } from '../log.js'
 import { setEntry, setRows, hints, itemMenu, starter, shortcuts } from '../sets.js'
@@ -47,6 +47,7 @@ export function workoutView(arg) {
     backToToday,
     dayProgress(date, w),
     isToday ? startButton(date, w) : null,
+    isToday && w.done ? h('button', { type: 'button', class: 'mt-2 flex h-14 w-full items-center justify-center gap-2 rounded-[20px] border-2 border-coral font-extrabold text-coral active:bg-line', onclick: () => secondProgram(date, w) }, icon('plus', 20), 'Bir program daha yap') : null,
     h('div', { class: 'mt-4', 'aria-label': 'Hareketler', role: 'list' }, w.items.map((it, k) => itemCard(date, k, k === i))),
     h(
       'button',
@@ -90,6 +91,28 @@ function added(date, exId) {
   const i = addExercise(date, exId)
   if (date === currentDay()) render()
   else openItem(date, i)
+}
+
+// Aynı güne ikinci antrenman (örn. sabah kardiyo, akşam Push).
+function secondProgram(date, w) {
+  const all = state.data.templates.filter((t) => t.exerciseIds.length && t.id !== w.templateId)
+  const list = [...all.filter((t) => !t.builtin), ...all.filter((t) => t.builtin)]
+  openSheet(
+    'Bir program daha',
+    h(
+      'div',
+      { class: 'space-y-2' },
+      h('p', { class: 'mb-3 text-sm text-muted' }, 'Bugünkü antrenmanına eklenir. Aradaki boşluk süreye sayılmaz.'),
+      list.map((t) =>
+        h(
+          'button',
+          { type: 'button', class: 'flex w-full items-center gap-3 rounded-[22px] bg-surface p-4 text-left active:bg-line', onclick: () => closeSheet(() => applyTemplate(date, t)) },
+          h('span', { class: 'min-w-0 flex-1' }, h('span', { class: 'block truncate font-extrabold' }, t.name), h('span', { class: 'block truncate text-sm text-muted' }, groupsOf(t))),
+          icon('right', 18),
+        ),
+      ),
+    ),
+  )
 }
 
 function startButton(date, w) {

@@ -60,6 +60,8 @@ type Workout struct {
 	Start string `json:"start,omitempty"` // ilk setin zamanı (RFC 3339)
 	End   string `json:"end,omitempty"`   // son setin zamanı (RFC 3339)
 	Done  bool   `json:"done,omitempty"`  // kullanıcı antrenmanı bitirdi
+	// Aynı gün iki antrenman arasındaki boşluk (dakika); süreye sayılmaz.
+	Pause int `json:"pause,omitempty"`
 	// Hangi programla başlandı; program sonradan silinmiş olabilir.
 	TemplateID string `json:"templateId,omitempty"`
 }
@@ -120,7 +122,7 @@ type Data struct {
 
 const (
 	appName       = "SuperGym"
-	schemaVersion = 7
+	schemaVersion = 8
 	dateLayout    = "2006-01-02"
 
 	KindWeight = "weight"
@@ -441,6 +443,9 @@ func validateData(d Data) error {
 			return fmt.Errorf("%s için iki antrenman var", w.Date)
 		}
 		dates[w.Date] = true
+		if w.Pause < 0 || w.Pause > 48*60 {
+			return fmt.Errorf("%s: ara süresi geçersiz", w.Date)
+		}
 		for _, t := range []string{w.Start, w.End} {
 			if _, err := time.Parse(time.RFC3339, t); t != "" && err != nil {
 				return fmt.Errorf("%s: geçersiz antrenman saati", w.Date)

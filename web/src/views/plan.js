@@ -42,10 +42,12 @@ function templateTile(t, k) {
 function templatesSection() {
   const builtins = state.data.templates.filter((t) => t.builtin)
   const own = state.data.templates.filter((t) => !t.builtin)
-  return [
+  const ready = [
     sectionTitle('Hazır programlar'),
     h('div', { class: 'grid grid-cols-3 gap-2' }, builtins.map(templateTile)),
     h('p', { class: 'mt-2 px-1 text-xs text-muted' }, 'Hareketler puanlarına göre otomatik seçilir. Değiştirmek için programa dokunup kopyasını oluştur.'),
+  ]
+  const mine = [
     sectionTitle('Programlarım'),
     h(
       'div',
@@ -59,6 +61,8 @@ function templatesSection() {
     ),
     own.length ? null : h('p', { class: 'mt-2 px-1 text-xs text-muted' }, 'Kendi programını sıfırdan oluştur ya da bir hazır programın kopyasını al.'),
   ]
+  // Kendi programı olan için onlar önce gelir (Bugün ekranındaki gibi).
+  return own.length ? [mine, ready] : [ready, mine]
 }
 
 export async function saveSettings(change, message = 'Kaydedildi.') {

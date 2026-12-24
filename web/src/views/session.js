@@ -1,7 +1,7 @@
 // Antrenman modu: her seferinde tek hareket. Kilo, tekrar ve "Tamamla" ekranın altında hep
 // aynı yerde durur; dinlenme ekranı kaplamaz, üstlerinde bir şerit olarak görünür.
 import { h, today, num, hoursMinutes, minutesText } from '../util.js'
-import { exercise, workoutFor, saveWorkout, lastBefore, records, volume, workSets, workoutMinutes, weightStep, isBodyweight, currentDay, RESUME_MS } from '../state.js'
+import { exercise, workoutFor, saveWorkout, lastBefore, records, volume, workSets, workoutMinutes, weightStep, isBodyweight, currentDay, breakMinutes, RESUME_MS } from '../state.js'
 import { go, render, button, icon, roundBtn } from '../ui.js'
 import { pickExercise } from '../sheets.js'
 import { startRest, stopRest, restStrip } from '../timer.js'
@@ -43,11 +43,11 @@ const shell = (...children) =>
   h('div', { class: 'fixed inset-0 z-20 overflow-y-auto bg-ink' }, h('div', { class: 'mx-auto flex h-full max-w-md flex-col px-4 pb-3 pt-3' }, children))
 
 const addAnother = (date, w) =>
-  pickExercise((e) => select(date, addExercise(date, e.id)), new Set(w.items.map((it) => it.exerciseId)))
+  pickExercise((e) => select(date, addExercise(date, e.id)), new Set(w.items.map((it) => it.exerciseId)), exercise(w.items[activeIndex(date, w)].exerciseId))
 
 function headline(date, w) {
   const count = w.items.filter((it) => finished(date, it)).length
-  const min = w.start ? Math.max(0, Math.round((Date.now() - new Date(w.start)) / 60000)) : 0
+  const min = w.start ? Math.max(0, Math.round((Date.now() - new Date(w.start)) / 60000) - (w.pause || 0) - breakMinutes(w)) : 0
   return `${count}/${w.items.length} hareket${min ? ` · ${hoursMinutes(min)}` : ''}`
 }
 setInterval(() => {

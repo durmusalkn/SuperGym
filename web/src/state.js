@@ -78,15 +78,21 @@ export function saveWorkout(w) {
     list.sort((a, b) => a.date.localeCompare(b.date))
   }
   state.data.workouts = list
-  return mutate('PUT', `/api/workouts/${w.date}`, { items: w.items, note: w.note || '', start: w.start || '', end: w.end || '', done: !!w.done, templateId: w.templateId || '' })
+  return mutate('PUT', `/api/workouts/${w.date}`, { items: w.items, note: w.note || '', start: w.start || '', end: w.end || '', done: !!w.done, templateId: w.templateId || '', pause: w.pause || 0 })
 }
 
 export const hasSets = (w) => w.items.some((it) => it.sets.length > 0)
 
 // Antrenman süresi (dakika): ilk setten son sete. Saat kaydı yoksa 0.
+// Bir saatten uzun boşluk (sabah ve akşam iki antrenman) süreye sayılmaz; dakika.
+export function breakMinutes(w) {
+  const min = w.end ? Math.round((Date.now() - new Date(w.end)) / 60000) : 0
+  return min > 60 ? min : 0
+}
+
 export function workoutMinutes(w) {
   if (!w.start || !w.end) return 0
-  return Math.max(0, Math.round((new Date(w.end) - new Date(w.start)) / 60000))
+  return Math.max(0, Math.round((new Date(w.end) - new Date(w.start)) / 60000) - (w.pause || 0))
 }
 
 // Antrenmana gidilen günler (en az bir set girilmiş).

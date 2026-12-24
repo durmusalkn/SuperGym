@@ -330,7 +330,7 @@ export function swapSheet(date, i) {
         const last = lastBefore(e.id, date)
         return row(e.name, last ? `Geçen sefer ${setsSummary(last.sets, e.kind === 'cardio')}` : 'İlk kez', () => closeSheet(() => swap(e)))
       }),
-      row('Başka bir hareket seç', '', () => closeSheet(() => pickExercise(swap, inDay))),
+      row('Başka bir hareket seç', '', () => closeSheet(() => pickExercise(swap, inDay, ex))),
     ),
   )
 }

@@ -145,8 +145,8 @@ function exerciseProgress(ex) {
         ),
         gainText ? h('p', { class: 'pb-1 text-right text-sm font-bold text-coral' }, `İlk kayıttan beri ${gainText}`) : null,
       ),
-      h('div', { class: 'mt-3' }, chart(points, unit)),
-      h('p', { class: 'mb-3 mt-1 text-center text-xs text-muted' }, `${label}${unit ? ` (${unit})` : ''}, antrenman başına`, active === '1rm' ? h('span', { class: 'block' }, 'Tek tekrarda kaldırabileceğin tahmini kilo; tekrarın artınca da yükselir.') : null),
+      h('div', { class: 'mt-3' }, chart(points, unit, undefined, active === '1rm')),
+      h('p', { class: 'mb-3 mt-1 text-center text-xs text-muted' }, active === '1rm' ? 'Tek tekrarda kaldırabileceğin tahmini kilo: o güne kadarki en iyin. Soluk noktalar, daha düşük kalan günler.' : `${label}${unit ? ` (${unit})` : ''}, antrenman başına`),
       h(
         'div',
         { class: 'flex flex-wrap gap-1.5' },
@@ -231,7 +231,9 @@ function balance() {
 }
 
 // Basit çizgi grafik: yatay eksen zaman, dikey eksen değer.
-export function chart(points, unit, color = '#c9451c') {
+// best: çizgi o güne kadarki en iyiyi izler, o günün değeri soluk nokta olur. Kilo artınca
+// tekrar doğal olarak düştüğü için tahmini maksimum böyle gösterilir.
+export function chart(points, unit, color = '#c9451c', best = false) {
   if (points.length < 2) {
     return h('p', { class: 'py-8 text-center text-sm text-muted' }, points.length ? 'Grafik için en az iki kayıt gerekiyor.' : 'Kayıt yok.')
   }
@@ -248,7 +250,11 @@ export function chart(points, unit, color = '#c9451c') {
   v1 += pad
   const x = (t) => P.l + ((t - t0) / (t1 - t0 || 1)) * (W - P.l - P.r)
   const y = (v) => P.t + (1 - (v - v0) / (v1 - v0)) * (H - P.t - P.b)
-  const coords = points.map((p, i) => [x(times[i]), y(p.value)])
+  let top = -Infinity
+  const line = points.map((p) => (best ? (top = Math.max(top, p.value)) : p.value))
+  const coords = line.map((v, i) => [x(times[i]), y(v)])
+  // Kayıt çoksa noktalar üst üste biner; yalnızca sonuncusu kalır.
+  const many = points.length > 40
 
   const grid = [v0, (v0 + v1) / 2, v1].map((v) => [
     svg('line', { x1: P.l, x2: W - P.r, y1: y(v), y2: y(v), stroke: '#f3cdb6', 'stroke-width': 1 }),
@@ -258,9 +264,10 @@ export function chart(points, unit, color = '#c9451c') {
     'svg',
     { viewBox: `0 0 ${W} ${H}`, class: 'w-full', role: 'img', 'aria-label': 'İlerleme grafiği' },
     grid,
+    best && !many ? points.map((p, i) => (p.value < line[i] ? svg('circle', { cx: x(times[i]), cy: y(p.value), r: 3, fill: color, opacity: 0.35 }, svg('title', {}, `${shortDate(p.date)}: ${num(p.value)} ${unit}`)) : null)) : null,
     svg('polyline', { points: coords.map((c) => c.join(',')).join(' '), fill: 'none', stroke: color, 'stroke-width': 4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }),
     coords.map(([cx, cy], i) =>
-      svg('circle', { cx, cy, r: i === coords.length - 1 ? 6 : 3.5, fill: i === coords.length - 1 ? color : '#ffffff', stroke: color, 'stroke-width': 2 }, svg('title', {}, `${shortDate(points[i].date)}: ${num(points[i].value)} ${unit}`)),
+      many && i < coords.length - 1 ? null : svg('circle', { cx, cy, r: i === coords.length - 1 ? 6 : 3.5, fill: i === coords.length - 1 ? color : '#ffffff', stroke: color, 'stroke-width': 2 }, svg('title', {}, `${shortDate(points[i].date)}: ${num(line[i])} ${unit}`)),
     ),
     svg('text', { x: P.l, y: H - 6, 'font-size': 11, fill: '#83594c' }, shortDate(points[0].date)),
     svg('text', { x: W - P.r, y: H - 6, 'text-anchor': 'end', 'font-size': 11, fill: '#83594c' }, shortDate(points[points.length - 1].date)),

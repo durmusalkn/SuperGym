@@ -94,6 +94,9 @@ yapar ya da geri çevirir; çöp kutusu sorarak siler. Rekor kıran setin numara
 **Devam:** uygulamayı kapatıp açarsan, son setin üzerinden 4 saat geçmediyse doğrudan
 kaldığın harekete dönersin.
 
+**Aynı gün ikinci antrenman:** bitirdikten sonra Bugün ekranındaki **Bir program daha yap**.
+Aradaki bir saatten uzun boşluk süreye sayılmaz.
+
 **Bitiş:** son planlanan set girilince antrenman kendiliğinden biter ve özet açılır: süre, set, toplam kilo ve her hareketin geçen sefere
 göre farkı (kilo, aynıysa tekrar) ya da rekoru. Erken bitirmek için ⋯ › **Antrenmanı bitir**
 › **Bitir**; yapılmayanlar en altta yazar, **Devam et** kaldığın yere döner.
@@ -110,7 +113,7 @@ göre farkı (kilo, aynıysa tekrar) ya da rekoru. Erken bitirmek için ⋯ › 
 
 - Sağ üstten hareket seç.
 - **Rekor ve grafik:** Tahmini maksimum (tek tekrarda kaldırabileceğin tahmini kilo; tekrarın
-  artınca da yükselir), En ağır set, Hacim ya da Toplam tekrar. Kilosuz harekette tekrar gösterilir.
+  artınca da yükselir; çizgi o güne kadarki en iyin, soluk noktalar daha düşük günler), En ağır set, Hacim ya da Toplam tekrar. Kilosuz harekette tekrar gösterilir.
 - Altında tahmini maksimum, antrenman sayısı ve ilk kayıt; sonra son 5 ayın hacmi.
 - **Geçmiş:** dokununca açılır; bir güne dokunmak o antrenmanı açar.
 - **Kas grubu dengesi:** son 7 ya da 30 günde her kas grubuna kaç set yaptığın; hiç
@@ -130,7 +133,8 @@ göre farkı (kilo, aynıysa tekrar) ya da rekoru. Erken bitirmek için ⋯ › 
   (ağırlık / kardiyo), hedef tekrar aralığı ve artış, dinlenme süresi, not, ilerlemeyi gör, sil.
   Antrenmanda kullanılmış hareket silinmez **arşivlenir** (geçmişte görünmeye devam eder);
   liste sonundaki "Arşiv"den geri alınabilir.
-- Sağ üstteki **+** ile yeni hareket.
+- Sağ üstteki **+** ile yeni hareket: ad ve kas grubu yeter. Antrenmanın ortasında
+  eklersen kas grubu o an yaptığın hareketten gelir.
 
 ## Plan
 

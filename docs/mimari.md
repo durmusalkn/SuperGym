@@ -169,7 +169,7 @@ Hepsi arayüzde, kayıtlı veriden her seferinde yeniden hesaplanır (ayrıca sa
 | Süreli hareket | Kardiyo türünde ama Kardiyo grubunda olmayan (Plank). Dakika olarak saklanır, saniyeyle girilir. | `isTimed` |
 | Gidilen gün | En az bir set girilmiş gün (ısınma dahil) | `attendedDates` |
 | Hafta serisi | Bu haftadan geriye, en az bir gün gidilen art arda haftalar. Bu hafta henüz boşsa seriyi bozmaz, geçen haftadan sayılır. Haftalar pazartesi başlar. | `stats` (calendar.js), `NativeState.streakWeeks` (Java) |
-| Antrenman süresi | İlk setin saati (`start`) ile son setin saati (`end`) arası. Yalnızca bugünün antrenmanına set eklenirken tutulur. | `workoutMinutes` |
+| Antrenman süresi | İlk setin saati (`start`) ile son setin saati (`end`) arası; bir saatten uzun boşluklar (`pause`) çıkarılır. Yalnızca bugünün antrenmanına set eklenirken tutulur. | `workoutMinutes` |
 
 ### Artırma önerisi (çift aşamalı ilerleme)
 

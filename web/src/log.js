@@ -1,7 +1,7 @@
 // Antrenman kaydının kuralları: planlanan set, sıradaki hareket, set ekleme ve düzeltme.
 // Ekranlar (views/workout.js, views/session.js) bunları kullanır.
 import { longDate, num, parseNum, hoursMinutes, clock, minutesText } from './util.js'
-import { state, exercise, workoutFor, saveWorkout, lastBefore, history, records, volume, workSets, suggestion, workoutMinutes, isBodyweight, isTimed, currentDay } from './state.js'
+import { state, exercise, workoutFor, saveWorkout, lastBefore, history, records, volume, workSets, suggestion, workoutMinutes, isBodyweight, isTimed, currentDay, breakMinutes } from './state.js'
 import { ask, render, show } from './ui.js'
 
 // Her gün için seçili hareketin sırası (yoksa bitmemiş ilk hareket).
@@ -150,6 +150,8 @@ export function addSet(date, i, set) {
   if (date === currentDay()) {
     const now = new Date().toISOString()
     w.start ||= now
+    const gap = breakMinutes(w)
+    if (gap) w.pause = (w.pause || 0) + gap
     w.end = now
   }
   saveWorkout(w)
@@ -248,11 +250,24 @@ export function addExercise(date, exId) {
 
 export function addTemplate(date, t) {
   const w = workoutFor(date)
+  // Bitirilmiş antrenmandan sonra ikinci program: öncekinden kalan yarım işler sıraya girmez.
+  const second = w.done
+  if (second) {
+    w.items = w.items.filter((it) => it.sets.length)
+    for (const it of w.items) if (!finished(date, it)) it.closed = true
+    w.templateId = t.id
+  }
   w.templateId ||= t.id
   delete w.done
   for (const id of t.exerciseIds) {
     const ex = exercise(id)
-    if (ex && !ex.archived && !w.items.some((it) => it.exerciseId === id)) w.items.push(t.sets?.[id] ? { exerciseId: id, sets: [], target: t.sets[id] } : { exerciseId: id, sets: [] })
+    const same = w.items.find((it) => it.exerciseId === id)
+    // Hareket iki programda da varsa ikinci programın setleri üstüne eklenir.
+    if (same && second) {
+      delete same.closed
+      same.target = Math.min(20, workSets(same.sets).length + (t.sets?.[id] || planned(date, { exerciseId: id, sets: [] })))
+    }
+    if (ex && !ex.archived && !same) w.items.push(t.sets?.[id] ? { exerciseId: id, sets: [], target: t.sets[id] } : { exerciseId: id, sets: [] })
   }
   delete active[date]
   saveWorkout(w)
