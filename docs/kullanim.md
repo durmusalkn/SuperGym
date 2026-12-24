@@ -19,7 +19,8 @@ klasöründeki son yedeği de içe aktarabilirsin.
 
 **Başlamak:** en üstte tek bir öneri durur: ilk kez açtığında Full Body, sonra sıradaki
 program (geçen turda bu programdan sonra ne yaptıysan o; örn. Push'tan sonra Pull). Ona ya da
-alttaki başka bir programa dokun; hareketleri eklenir ve **Antrenman
+alttaki başka bir programa dokun. Kendi programın varsa öneri onlardan gelir ve listede önce
+onlar durur; hareketleri eklenir ve **Antrenman
 modu** açılır. "Hareketleri tek tek seç" ile kendi listeni de kurabilirsin; hazır olunca
 **Antrenmana başla**. Bugün için programlı bir alarm kurduysan öneri o programdır.
 
@@ -42,9 +43,14 @@ Geçmiş günlerde Antrenman modu yoktur: karta dokun, setleri orada gir (sayaç
 Her seferinde tek hareket. Kilo, tekrar ve **Tamamla** ekranın altında hep aynı yerde durur;
 ekran sen antrenmandayken kararmaz (15 dakika dokunmazsan pil için bırakır).
 
-1. Kilo ve tekrar, geçen seferin **aynı sıradaki** setiyle dolu gelir. "62,5 kg dene"
-   önerisi varsa öneriyle gelir. − / + ile değiştir (basılı tutunca hızlanır) ya da sayıya dokunup yaz.
-   Hareketi ilk kez yapıyorsan sık kullanılan kilo ve tekrarlar çıkar, dokunman yeter.
+**Set başına tek dokunuş yeter:** seti yap, sonra yaptığın tekrara dokun. Ortadaki sayı
+beklenen tekrardır (**Tamamla** onu kaydeder); yanındaki sayılardan birine dokunursan set o
+tekrarla hemen kaydolur. Dinlenmeyi atlaman gerekmez.
+
+1. Kilo ve tekrar, geçen seferin **aynı sıradaki** setiyle dolu gelir; bugün bir tekrar fazla
+   yapıyorsan sonraki setler de öyle gelir. "62,5 kg dene" önerisi varsa öneriyle gelir.
+   Kiloyu − / + ile değiştir (basılı tutunca hızlanır) ya da sayıya dokunup yaz.
+   Hareketi ilk kez yapıyorsan sık kullanılan kilolar çıkar, dokunman yeter.
 2. Isınma setiyse **Isınma**'ya dokun.
 3. **Tamamla**.
 
@@ -62,7 +68,7 @@ uygulama kaydetmeden önce sorar.
 
 **Nasıl yapılır?** hazır hareketlerin kısa anlatımını açar.
 
-**Alet doluysa:** ⋯ › **Başka hareketle değiştir** aynı kası çalıştıran hareketleri gösterir.
+**Alet doluysa:** hareketin altındaki **Değiştir** (set girdiysen ⋯ › **Başka hareketle değiştir**) aynı kası çalıştıran hareketleri gösterir.
 Set yapmadıysan yeni hareket eskisinin yerine geçer; yaptıysan eskisi o kadarıyla biter,
 yenisi arkasına eklenir. Programın kendisi değişmez.
 
@@ -74,7 +80,10 @@ geç; atladığın hareketlere sonda geri dönülür. Fazladan set yapmak isters
 **Girilen setler** ortadadır: kutulara dokunup düzelt; numaraya dokunmak seti ısınma (I)
 yapar ya da geri çevirir; çöp kutusu sorarak siler. Rekor kıran setin numarasında "PR" yazar.
 
-**Bitiş:** hepsi bitince özet açılır: süre, set, toplam kilo ve her hareketin geçen sefere
+**Devam:** uygulamayı kapatıp açarsan, son setin üzerinden 4 saat geçmediyse doğrudan
+kaldığın harekete dönersin.
+
+**Bitiş:** son planlanan set girilince antrenman kendiliğinden biter ve özet açılır: süre, set, toplam kilo ve her hareketin geçen sefere
 göre farkı (kilo, aynıysa tekrar) ya da rekoru. Erken bitirmek için ⋯ › **Antrenmanı bitir**
 › **Bitir**; yapılmayanlar en altta yazar, **Devam et** kaldığın yere döner.
 
@@ -101,7 +110,7 @@ göre farkı (kilo, aynıysa tekrar) ya da rekoru. Erken bitirmek için ⋯ › 
 
 - Tüm kas grupları için yaklaşık 110 hazır hareket var; her birinin hedef kası yazar
   (üst göğüs, kanat, arka bacak, yan omuz…).
-- **Ara** ya da bir **kas grubuna** dokunarak listeyi süz.
+- **Ara:** ad, kas ya da yaygın ad ("omuz", "pull up"); Türkçe karakter şart değil. Ya da bir **kas grubuna** dokunarak listeyi süz.
 - **★ Puanla:** tüm hareketleri gruplar halinde listeler; yıldıza dokununca hemen
   kaydedilir, aynı yıldıza tekrar dokunmak puanı siler. "Puanlanmamış" yalnızca
   puanlamadıklarını gösterir. 1 yıldız "sevmiyorum" demektir: o hareket hazır
@@ -119,7 +128,8 @@ puanlarına ve hedef kaslara göre kendiliğinden seçilir; puan verdikçe günc
 Elle değiştirilemezler: programa dokunup **Kopyasını oluştur** de. Kopya "Programlarım"a
 eklenir, istediğin gibi düzenlenir ve asıl program değişse de etkilenmez.
 
-**Programlarım:** kendi programların ve kopyalar. **+** ile yeni program; bir programa
+**Programlarım:** kendi programların ve kopyalar. **+** ile yeni program (hareketleri arayıp işaretle, **Kaydet** hep altta; adı boş
+bırakırsan "Programım 1" olur); bir programa
 dokununca düzenlenir, kopyalanır ya da silinir.
 
 **Antrenman alarmları:** her gün için ayrı alarm: gün, gitme saati ve o günün programı

@@ -1,6 +1,7 @@
 // Alttan açılan paneller: hareket seçme, hareket düzenleme, program düzenleme.
 import { h, GROUPS, MUSCLES, num, parseNum, REST_OPTIONS, restLabel } from './util.js'
 import { state, mutate, activeExercises, history, records, exercise } from './state.js'
+import { searchExercises } from './search.js'
 import { ask, openSheet, closeSheet, show, groupDot, button, input, select, go, render, stars, icon } from './ui.js'
 
 const KINDS = [
@@ -21,8 +22,7 @@ export function pickExercise(onPick, added = new Set()) {
   const search = input({ placeholder: 'Ara…', type: 'search', oninput: () => fill() })
 
   function fill() {
-    const q = search.value.trim().toLocaleLowerCase('tr')
-    const matches = activeExercises().filter((e) => e.name.toLocaleLowerCase('tr').includes(q))
+    const matches = searchExercises(activeExercises(), search.value)
     list.replaceChildren(
       ...grouped(matches).map(([g, exs]) =>
         h(
@@ -251,9 +251,11 @@ export function editTemplate(t, exerciseIds = []) {
   const isNew = !t
   const source = t?.forkOf ? state.data.templates.find((x) => x.id === t.forkOf) : null
   const chosen = [...(t?.exerciseIds ?? exerciseIds)]
-  const nameInput = input({ value: t?.name ?? '', placeholder: 'Program adı (örn. Push, Bacak günü)', maxlength: 40 })
+  const nameInput = input({ value: t?.name ?? '', placeholder: 'Program adı (boş bırakabilirsin)', maxlength: 40 })
   const order = h('div', {})
   const list = h('div', { class: 'space-y-4' })
+  const search = input({ type: 'search', placeholder: 'Hareket ya da kas ara…', 'aria-label': 'Hareket ara', oninput: () => fill() })
+  const saveBtn = button('', () => save(), 'primary', 'h-14 w-full text-lg')
 
   function fill() {
     order.replaceChildren(
@@ -275,8 +277,11 @@ export function editTemplate(t, exerciseIds = []) {
           )
         : h('p', { class: 'text-sm text-zinc-500' }, 'Aşağıdan hareket seç.'),
     )
+    saveBtn.textContent = chosen.length ? `Kaydet (${chosen.length} hareket)` : 'Kaydet'
+    const found = grouped(searchExercises(activeExercises(), search.value))
+    if (!found.length) return list.replaceChildren(h('p', { class: 'py-6 text-center text-sm text-muted' }, 'Bu aramayla hareket yok.'))
     list.replaceChildren(
-      ...grouped(activeExercises()).map(([g, exs]) =>
+      ...found.map(([g, exs]) =>
         h(
           'div',
           {},
@@ -301,6 +306,8 @@ export function editTemplate(t, exerciseIds = []) {
     const i = chosen.indexOf(id)
     if (i >= 0) chosen.splice(i, 1)
     else chosen.push(id)
+    // Aranan hareket seçildi: sıradaki arama için kutu boşalır.
+    search.value = ''
     fill()
   }
   function move(i, d) {
@@ -308,9 +315,16 @@ export function editTemplate(t, exerciseIds = []) {
     fill()
   }
 
+  // Ad yazılmadıysa "Programım 1", "Programım 2"…
+  function freeName() {
+    if (t) return t.name
+    let n = 1
+    while (state.data.templates.some((x) => x.name === `Programım ${n}`)) n++
+    return `Programım ${n}`
+  }
+
   async function save() {
-    const body = { name: nameInput.value.trim(), exerciseIds: chosen }
-    if (!body.name) return show('Program adını yazın.', false)
+    const body = { name: nameInput.value.trim() || freeName(), exerciseIds: chosen }
     if (!chosen.length) return show('En az bir hareket seçin.', false)
     try {
       if (isNew) await mutate('POST', '/api/templates', body)
@@ -342,11 +356,13 @@ export function editTemplate(t, exerciseIds = []) {
       t?.forkOf ? h('p', { class: 'text-xs text-muted' }, `${source ? `"${source.name}"` : 'Başka bir'} programdan kopyalandı; değişikliklerin asıl programı etkilemez.`) : null,
       field('Ad', nameInput),
       field('Hareketler (sırasıyla)', order),
-      button('Kaydet', save, 'primary', 'w-full'),
       isNew ? null : button([icon('copy', 18), ' Kopyasını oluştur'], () => forkTemplate(t), 'secondary', 'flex w-full items-center justify-center gap-1'),
       isNew ? null : button('Programı sil', remove, 'danger', 'w-full'),
       h('h3', { class: 'pt-2 text-sm font-semibold text-zinc-300' }, 'Hareket seç'),
+      search,
       list,
+      // Liste uzun: Kaydet hep görünür.
+      h('div', { class: 'sticky -bottom-8 -mx-5 bg-ink px-5 pb-4 pt-3' }, saveBtn),
     ),
   )
 }

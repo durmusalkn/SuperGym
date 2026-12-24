@@ -2,6 +2,7 @@
 import { h, today, num, parseDate, GROUPS, groupColor } from '../util.js'
 import { state, mutate, records, history } from '../state.js'
 import { render, show, button, icon, stars } from '../ui.js'
+import { searchExercises } from '../search.js'
 import { editExercise, rateExercises } from '../sheets.js'
 
 // Liste filtresi: seçili kas grubu ve arama metni.
@@ -14,9 +15,8 @@ export function exercisesView() {
 
   const list = h('section', { class: 'mt-4 space-y-2', 'aria-label': 'Hareket listesi' })
   const fill = () => {
-    const q = query.trim().toLocaleLowerCase('tr')
-    const rows = active
-      .filter((e) => (!filterGroup || e.group === filterGroup) && e.name.toLocaleLowerCase('tr').includes(q))
+    const rows = searchExercises(active, query)
+      .filter((e) => !filterGroup || e.group === filterGroup)
       .sort((a, b) => a.name.localeCompare(b.name, 'tr'))
     list.replaceChildren(...(rows.length ? rows.map(row) : [h('p', { class: 'py-4 text-center text-sm text-muted' }, 'Bu aramayla hareket yok.')]))
   }

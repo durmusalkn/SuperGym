@@ -1,6 +1,6 @@
 // Set girme ve düzeltme parçaları: Antrenman modu ile geçmiş günlerin listesi ortak kullanır.
 import { h, num, shortDate, parseNum } from './util.js'
-import { state, exercise, workoutFor, records, workSets, suggestion, lastBefore, history, isBodyweight, activeExercises } from './state.js'
+import { state, exercise, workoutFor, records, workSets, suggestion, lastBefore, history, isBodyweight, weightStep, activeExercises } from './state.js'
 import { ask, openSheet, closeSheet, render, icon } from './ui.js'
 import { editExercise, pickExercise } from './sheets.js'
 import { howto } from './howto.js'
@@ -33,20 +33,68 @@ function stepper(value, step, unit, label, { integer = false, big = false, oncha
     onchange()
   }
   inp.onchange = () => set(get())
-  const btn = (text, d, aria) =>
+  const by = (sign) => sign * (typeof step === 'function' ? step(sign < 0 ? get() - 0.01 : get()) : step)
+  const btn = (text, sign, aria) =>
     h(
       'button',
-      { type: 'button', 'aria-label': aria, ...holdable(() => set(get() + d)), class: `shrink-0 touch-manipulation select-none rounded-[16px] font-bold text-coral ${big ? 'h-16 w-20 bg-line text-3xl active:bg-zinc-700 [@media(max-height:700px)]:h-12' : 'h-14 w-11 text-2xl active:bg-line'}` },
+      { type: 'button', 'aria-label': aria, ...holdable(() => set(get() + by(sign))), class: `shrink-0 touch-manipulation select-none rounded-[16px] font-bold text-coral ${big ? 'h-16 w-20 bg-line text-3xl active:bg-zinc-700 [@media(max-height:700px)]:h-12' : 'h-14 w-11 text-2xl active:bg-line'}` },
       text,
     )
   const el = h(
     'div',
     { class: `flex items-center rounded-[20px] bg-surface focus-within:ring-2 focus-within:ring-coral ${big ? 'p-1' : ''}` },
-    btn('−', -step, `${label} azalt`),
+    btn('−', -1, `${label} azalt`),
     h('label', { class: 'flex min-w-0 flex-1 flex-col items-center py-1' }, inp, unitEl),
-    btn('+', step, `${label} artır`),
+    btn('+', 1, `${label} artır`),
   )
   return { el, get, set }
+}
+
+// Tekrar satırı. Ortadaki sayı beklenen tekrardır ve yazılabilir; yanlarındaki sayılara
+// dokunmak seti o tekrarla hemen kaydeder: yaptığın tekrar ne olursa olsun tek dokunuş.
+function repRow(value, big, { onchange, onPick }) {
+  const inp = h('input', {
+    inputmode: 'numeric',
+    value: field(value),
+    placeholder: '?',
+    'aria-label': 'Tekrar',
+    class: `w-full bg-transparent text-center font-extrabold leading-tight tabular-nums outline-none placeholder:text-zinc-600 ${big ? 'text-[32px] [@media(max-height:700px)]:text-[24px]' : 'text-[22px]'}`,
+    oninput: () => onchange(),
+    onchange: () => {
+      inp.value = field(Math.round(parseNum(inp.value)))
+      onchange()
+      paint()
+    },
+  })
+  const get = () => Math.round(parseNum(inp.value))
+  const quick = [0, 1, 2, 3].map(() =>
+    h('button', {
+      type: 'button',
+      class: `min-w-0 flex-1 touch-manipulation select-none rounded-[16px] text-xl font-bold tabular-nums text-coral active:bg-zinc-700 disabled:opacity-0 ${big ? 'h-16 bg-line [@media(max-height:700px)]:h-12' : 'h-14 bg-ink'}`,
+      onclick: (ev) => onPick(Number(ev.currentTarget.dataset.n)),
+    }),
+  )
+  const paint = () => {
+    const n = get()
+    const values = n ? [n - 2, n - 1, n + 1, n + 2] : [8, 10, 12, 15]
+    quick.forEach((b, k) => {
+      b.dataset.n = values[k]
+      b.textContent = values[k]
+      b.disabled = values[k] < 1
+      b.setAttribute('aria-label', `${values[k]} tekrarla kaydet`)
+    })
+  }
+  paint()
+  const el = h(
+    'div',
+    { class: 'flex items-center gap-1 rounded-[20px] bg-surface p-1 focus-within:ring-2 focus-within:ring-coral', role: 'group', 'aria-label': 'Kaç tekrar yaptın?' },
+    quick[0],
+    quick[1],
+    h('label', { class: 'flex w-[4.5rem] shrink-0 flex-col items-center' }, inp, h('span', { class: `leading-none text-muted ${big ? 'text-sm' : 'text-xs'}` }, 'tekrar')),
+    quick[2],
+    quick[3],
+  )
+  return { el, get }
 }
 
 // Basılı tutunca hızla tekrarlayan düğme. Tutma bitince gelen tıklama ayrıca sayılmaz.
@@ -99,12 +147,12 @@ export function setEntry(date, i, { big = false, onDone }) {
 
   const keep = () => (draft = { key, warmup, ...(cardio ? { minutes: A.get(), km: B.get() } : { weight: A.get(), reps: B.get() }), rpe: R?.get() || 0 })
   const opt = { big, onchange: keep }
-  const A = cardio ? stepper(start.minutes, 1, 'dk', 'Süre', opt) : stepper(start.weight, ex.increment || 2.5, weightUnit(ex), 'Kilo', opt)
-  const B = cardio ? stepper(start.km, 0.5, 'km', 'Mesafe', opt) : stepper(start.reps, 1, 'tekrar', 'Tekrar', { ...opt, integer: true })
+  const A = cardio ? stepper(start.minutes, 1, 'dk', 'Süre', opt) : stepper(start.weight, (v) => weightStep(ex, v), weightUnit(ex), 'Kilo', opt)
+  const B = cardio ? stepper(start.km, 0.5, 'km', 'Mesafe', opt) : repRow(start.reps, big, { onchange: keep, onPick: (n) => finish(n) })
   const R = rpeOn ? stepper(start.rpe, 0.5, 'RPE', 'Zorluk (RPE)', { onchange: keep }) : null
 
   const setNo = workSets(it.sets).length + 1
-  const title = h('span', { class: 'min-w-0 flex-1 truncate text-[17px] font-extrabold' })
+  const title = h('p', { class: 'truncate text-[17px] font-extrabold' })
   const warmBtn = h(
     'button',
     {
@@ -124,39 +172,60 @@ export function setEntry(date, i, { big = false, onDone }) {
   }
   paint()
 
+  // reps: yandaki sayıya dokunulduysa o; "Tamamla"da kutudaki.
+  let busy = false
+  async function finish(reps) {
+    if (busy) return
+    busy = true
+    try {
+      const set = cardio ? { minutes: A.get(), km: B.get() } : { weight: A.get(), reps: reps || B.get() }
+      if (warmup) set.warmup = true
+      if (R?.get()) set.rpe = Math.min(10, Math.max(1, Math.round(R.get() * 2) / 2))
+      const odd = oddSet(date, ex, set, it.sets)
+      if (odd && !(await ask(odd))) return
+      onDone(set)
+    } finally {
+      busy = false
+    }
+  }
+
   const el = h(
     'div',
     { class: big ? '' : 'mt-3' },
-    h('div', { class: 'flex h-11 items-center gap-2 px-1' }, title, cardio ? null : warmBtn),
-    h('div', { class: `mt-2 grid gap-2 ${big ? '' : 'grid-cols-2'}` }, A.el, B.el, R ? h('div', { class: big ? '' : 'col-span-2' }, R.el) : null),
+    h('div', { class: 'flex h-11 items-center gap-2 px-1' }, h('div', { class: 'min-w-0 flex-1 leading-tight' }, title, cardio ? null : h('p', { class: 'truncate text-xs text-muted' }, 'Yaptığın tekrara dokun, kaydolur')), cardio ? null : warmBtn),
+    h('div', { class: 'mt-2 grid gap-2' }, A.el, B.el, R?.el),
     h(
       'button',
       {
         type: 'button',
         class: `mt-2 flex w-full items-center justify-center gap-2 rounded-[20px] bg-coral font-extrabold text-white active:opacity-85 ${big ? 'h-[72px] text-xl [@media(max-height:700px)]:h-14' : 'h-14'}`,
-        onclick: async () => {
-          const set = cardio ? { minutes: A.get(), km: B.get() } : { weight: A.get(), reps: Math.round(B.get()) }
-          if (warmup) set.warmup = true
-          if (R?.get()) set.rpe = Math.min(10, Math.max(1, Math.round(R.get() * 2) / 2))
-          const odd = oddSet(date, ex, set, it.sets)
-          if (odd && !(await ask(odd))) return
-          onDone(set)
-        },
+        'aria-label': 'Tamamla',
+        onclick: () => finish(),
       },
       icon('check', big ? 26 : 20, 'currentColor', 2.6),
       'Tamamla',
     ),
   )
-  return { el, setWeight: A.set, setReps: B.set }
+  return { el, setWeight: A.set }
+}
+
+// İlk kez yapılan harekette başlangıç kiloları.
+function startWeights(ex) {
+  if (ex.group === 'Omuz' || /goblet|bulgarian|lunge|kettlebell/i.test(ex.name)) return [5, 10, 15, 20, 30]
+  if (/dumbbell/i.test(ex.name)) return [5, 7.5, 10, 12.5, 15]
+  if (!ex.compound) return [2.5, 5, 10, 15, 20]
+  // Boş bar 20 kg'dır.
+  if (/barbell|bench|squat|deadlift|rack pull|hip thrust|good morning/i.test(ex.name)) return [20, 30, 40, 50, 60]
+  return [10, 20, 30, 40, 50]
 }
 
 // İlk kez yapılan harekette boş kutular yerine: nasıl başlanacağı ve sık kullanılan değerler.
 export function starter(date, i, entry) {
   const it = workoutFor(date).items[i]
   const ex = exercise(it.exerciseId)
-  if (ex.kind === 'cardio' || it.sets.length || lastBefore(ex.id, date)) return null
+  if (workSets(it.sets).length || lastBefore(ex.id, date)) return null
+  const cardio = ex.kind === 'cardio'
   const body = isBodyweight(ex)
-  const weights = /dumbbell/i.test(ex.name) ? [5, 7.5, 10, 12.5, 15] : ex.compound ? [20, 30, 40, 50, 60] : [5, 10, 15, 20, 25]
   const chips = (label, values, unit, set) =>
     h(
       'div',
@@ -169,9 +238,8 @@ export function starter(date, i, entry) {
   return h(
     'div',
     { class: 'mt-3 rounded-[20px] bg-line p-3' },
-    h('p', { class: 'text-sm' }, body ? 'İlk seferinde rahat yapabildiğin tekrarı yaz.' : `Son tekrarları zorlanarak ama düzgün yapabildiğin bir kilo seç. Emin değilsen en hafifiyle başla.`),
-    body ? null : chips('Sık kullanılan kilolar', weights, 'kg', entry.setWeight),
-    chips('Sık kullanılan tekrarlar', [6, 8, 10, 12, 15], 'tekrar', entry.setReps),
+    h('p', { class: 'text-sm' }, cardio ? 'Süreyi seç, istersen mesafeyi de yaz.' : body ? 'Bitirince aşağıda yaptığın tekrara dokun, set kaydolur.' : 'Kiloyu seç, seti yap, sonra aşağıda yaptığın tekrara dokun. Emin değilsen en hafifiyle başla.'),
+    cardio ? chips('Sık kullanılan süreler', [5, 10, 15, 20, 30], 'dk', entry.setWeight) : body ? null : chips('Sık kullanılan kilolar', startWeights(ex), 'kg', entry.setWeight),
   )
 }
 
@@ -192,10 +260,18 @@ export function showHowto(ex) {
   )
 }
 
-export const howtoButton = (ex) =>
-  howto(ex)
-    ? h('button', { type: 'button', class: 'mt-1 flex h-10 items-center gap-1.5 text-sm font-bold text-coral active:opacity-70', onclick: () => showHowto(ex) }, icon('info', 18), 'Nasıl yapılır?')
-    : null
+// Hareketin altındaki kısayollar: anlatım ve (set girilmemişken) değiştirme.
+export function shortcuts(date, i) {
+  const it = workoutFor(date).items[i]
+  const ex = exercise(it.exerciseId)
+  const link = (name, text, onclick) => h('button', { type: 'button', class: 'flex h-11 items-center gap-1.5 text-sm font-bold text-coral active:opacity-70', onclick }, icon(name, 18), text)
+  return h(
+    'div',
+    { class: 'mt-1 flex flex-wrap gap-x-5' },
+    howto(ex) ? link('info', 'Nasıl yapılır?', () => showHowto(ex)) : null,
+    it.sets.length ? null : link('swap', 'Değiştir', () => swapSheet(date, i)),
+  )
+}
 
 // Alet doluysa: aynı kası çalıştıran, bugünün listesinde olmayan hareketler. Önce daha önce
 // yapılanlar, sonra puanı yüksek olanlar.

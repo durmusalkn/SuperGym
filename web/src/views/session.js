@@ -1,12 +1,12 @@
 // Antrenman modu: her seferinde tek hareket. Kilo, tekrar ve "Tamamla" ekranın altında hep
 // aynı yerde durur; dinlenme ekranı kaplamaz, üstlerinde bir şerit olarak görünür.
 import { h, today, num, hoursMinutes } from '../util.js'
-import { exercise, workoutFor, saveWorkout, lastBefore, records, volume, workSets, workoutMinutes } from '../state.js'
+import { exercise, workoutFor, saveWorkout, lastBefore, records, volume, workSets, workoutMinutes, weightStep } from '../state.js'
 import { go, render, button, icon, roundBtn } from '../ui.js'
 import { pickExercise } from '../sheets.js'
 import { startRest, stopRest, restStrip } from '../timer.js'
 import { activeIndex, setActive, allFinished, finished, planned, addSet, addExercise, prefill, restFor, setsSummary, finishWorkout, clearDay } from '../log.js'
-import { setEntry, setRows, hints, itemMenu, starter, howtoButton } from '../sets.js'
+import { setEntry, setRows, hints, itemMenu, starter, shortcuts } from '../sets.js'
 
 let summaryDate = null // bu günün özeti açık
 let resumed = null // bitirildikten sonra devam edilen gün
@@ -116,7 +116,7 @@ export function sessionView() {
       ),
       linkedTo ? h('p', { class: 'mt-1 flex items-center gap-1.5 text-sm font-bold text-lav' }, icon('link', 14), `Süperset: ${exercise(linkedTo.exerciseId).name}`) : null,
       hints(date, it, ex),
-      howtoButton(ex),
+      shortcuts(date, i),
       starter(date, i, entry),
       setRows(date, i),
       finished(date, it) ? nextButton(date, w, i) : null,
@@ -147,7 +147,11 @@ function complete(date, i, set) {
   if (!result) return
   const { next, superset } = result
   const { exerciseId } = workoutFor(date).items[i]
-  if (next < 0) return openSummary()
+  if (next < 0) {
+    // Son planlanan set: antrenman kendiliğinden bitmiş sayılır, ayrıca dokunmak gerekmez.
+    finishWorkout(date)
+    return openSummary()
+  }
   justDone = { date, exerciseId, set }
   if (superset) stopRest()
   else startRest(restFor(exercise(exerciseId), set.warmup), restInfo(date, i, set, next))
@@ -190,22 +194,22 @@ function fixLast(date) {
     saveWorkout(workoutFor(date))
     render()
   }
-  const part = (key, step, min, unit, label) => {
+  const part = (key, down, up, min, unit, label) => {
     const btn = (text, d, verb) =>
       h('button', { type: 'button', 'aria-label': `Son setin ${label} ${verb}`, class: 'h-12 w-11 shrink-0 touch-manipulation rounded-[14px] bg-white text-2xl font-bold text-mint active:opacity-70', onclick: () => change(key, d, min) }, text)
     return h(
       'div',
       { class: 'flex min-w-0 flex-1 items-center' },
-      btn('−', -step, 'azalt'),
+      btn('−', -down, 'azalt'),
       h('span', { class: 'min-w-0 flex-1 text-center leading-none' }, h('span', { class: 'block font-extrabold tabular-nums' }, num(s[key])), h('span', { class: 'text-[11px] text-[#3f6a61]' }, unit)),
-      btn('+', step, 'artır'),
+      btn('+', up, 'artır'),
     )
   }
   return h(
     'div',
     { class: 'px-2 pb-2 pt-1' },
     h('p', { class: 'truncate px-1 pb-0.5 text-xs text-[#3f6a61]' }, `Az önce: ${ex.name}${s.warmup ? ', ısınma' : ''}`),
-    h('div', { class: 'flex gap-3' }, part('weight', ex.increment || 2.5, 0, 'kg', 'kilosunu'), part('reps', 1, 1, 'tekrar', 'tekrarını')),
+    h('div', { class: 'flex gap-3' }, part('weight', weightStep(ex, (s.weight || 0) - 0.01), weightStep(ex, s.weight), 0, 'kg', 'kilosunu'), part('reps', 1, 1, 1, 'tekrar', 'tekrarını')),
   )
 }
 

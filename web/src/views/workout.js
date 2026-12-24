@@ -5,7 +5,7 @@ import { state, exercise, workoutFor, saveWorkout, lastBefore, workSets, program
 import { go, render, button, icon, roundBtn } from '../ui.js'
 import { pickExercise, editTemplate } from '../sheets.js'
 import { activeIndex, setActive, planned, finished, allFinished, setsSummary, summaryText, addSet, addExercise, addTemplate, clearDay } from '../log.js'
-import { setEntry, setRows, hints, itemMenu, starter, howtoButton } from '../sets.js'
+import { setEntry, setRows, hints, itemMenu, starter, shortcuts } from '../sets.js'
 import { stopRest } from '../timer.js'
 import { openSession } from './session.js'
 
@@ -115,11 +115,13 @@ function emptyDay(date, w) {
   const templates = state.data.templates.filter((t) => t.exerciseIds.length)
   const { next, lastDone } = programPlan(date)
   const alarm = alarmProgram(date)
-  const first = !state.data.workouts.some((x) => x.items.length)
+  const own = templates.filter((t) => !t.builtin)
+  const first = !own.length && !state.data.workouts.some((x) => x.items.length)
   const lead = date !== today() ? null : alarm || next || (first ? templates.find((t) => t.builtin === 'fullbody') : null)
-  const tag = lead === alarm && alarm ? 'Bugünün programı' : first ? 'İlk antrenmanın için' : 'Sırada'
+  const tag = alarm && lead === alarm ? 'Bugünün programı' : first ? 'İlk antrenmanın için' : 'Sırada'
   const when = (t) => (lastDone[t.id] ? `En son ${daysAgo(lastDone[t.id])}` : '')
-  const rest = templates.filter((t) => t !== lead)
+  // Kullanıcının kendi programları önce gelir.
+  const rest = [...own, ...templates.filter((t) => t.builtin)].filter((t) => t !== lead)
   return h(
     'div',
     { class: 'mt-6' },
@@ -168,7 +170,7 @@ function emptyDay(date, w) {
 
 function openBody(date, i, it, ex) {
   const entry = setEntry(date, i, { onDone: (set) => addSet(date, i, set) && openItem(date) })
-  return [hints(date, it, ex), howtoButton(ex), starter(date, i, entry), setRows(date, i), entry.el]
+  return [hints(date, it, ex), shortcuts(date, i), starter(date, i, entry), setRows(date, i), entry.el]
 }
 
 // Hareket kartı. Bugün: dokununca Antrenman modu o harekette açılır. Geçmiş gün: kart

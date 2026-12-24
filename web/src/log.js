@@ -15,10 +15,10 @@ export function setsSummary(sets, cardio) {
   for (const s of sets) {
     const last = parts[parts.length - 1]
     const reps = `${s.reps || 0}${s.rpe ? ` @${num(s.rpe)}` : ''}`
-    if (last && last.weight === s.weight) last.reps.push(reps)
-    else parts.push({ weight: s.weight, reps: [reps] })
+    if (last && last.weight === s.weight && last.warmup === !!s.warmup) last.reps.push(reps)
+    else parts.push({ weight: s.weight, warmup: !!s.warmup, reps: [reps] })
   }
-  return parts.map((p) => (p.weight ? `${num(p.weight)} kg × ${p.reps.join(', ')}` : `${p.reps.join(', ')} tekrar`)).join(' · ')
+  return parts.map((p) => (p.warmup ? 'Isınma ' : '') + (p.weight ? `${num(p.weight)} kg × ${p.reps.join(', ')}` : `${p.reps.join(', ')} tekrar`)).join(' · ')
 }
 
 export function summaryText(w) {
@@ -91,14 +91,21 @@ function nextIndex(date, w, i) {
 
 // Sıradaki setin kutularına gelecek değerler: artırma önerisi varsa o; yoksa geçen
 // seferin aynı sırasındaki set. Yapılmamış tekrar kaydolmasın diye hedef değil, gerçekten
-// yapılmış sayılar gelir. Bugün kilo değiştirildiyse bugünkü son set izlenir.
+// yapılmış sayılar gelir. Bugün geçen seferden bir fazla yapılıyorsa sonraki setler de öyle
+// gelir (her sette yeniden düzeltilmesin). Kilo değiştirildiyse bugünkü son set izlenir.
 export function prefill(date, it) {
   const ex = exercise(it.exerciseId)
   const work = workSets(it.sets)
   const prev = work[work.length - 1]
   const last = lastBefore(ex.id, date)
   const ref = last?.sets[work.length]
-  if (prev) return ref && ex.kind !== 'cardio' && (ref.weight || 0) === (prev.weight || 0) ? { weight: prev.weight, reps: ref.reps } : prev
+  if (prev) {
+    const before = last?.sets[work.length - 1]
+    const same = (s) => s && (s.weight || 0) === (prev.weight || 0)
+    if (ex.kind === 'cardio' || !same(ref)) return prev
+    const diff = same(before) ? prev.reps - before.reps : 0
+    return { weight: prev.weight, reps: Math.max(1, ref.reps + diff) }
+  }
   const tip = suggestion(ex, date)
   if (tip?.increase) return { weight: tip.weight, reps: tip.reps }
   return last?.sets[0] || {}
@@ -117,6 +124,7 @@ export function oddSet(date, ex, set, others = []) {
   if (set.reps > 50) return `${set.reps} tekrar doğru mu?`
   const best = Math.max(records(ex.id, date).weight, ...workSets(others).map((s) => s.weight || 0))
   const kg = set.weight || 0
+  if (!kg && !isBodyweight(ex) && set.reps) return 'Kilo girmedin. Kilosuz mu yaptın?'
   if (best ? kg > best * 1.6 && kg > best + 20 : kg > (isBodyweight(ex) || !ex.compound ? 100 : 180)) {
     return `${num(kg)} kg doğru mu?${best ? ` Bu harekette en çok ${num(best)} kg kaldırmıştın.` : ''}`
   }

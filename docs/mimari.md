@@ -117,6 +117,7 @@ update(fn):  kopya = clone(veri) → fn(kopya) → normalize(kopya) → validate
 | `util.js` | `h()`/`svg()` DOM yardımcıları, tarih ve sayı biçimleri, kas grubu renkleri |
 | `log.js` | Antrenman kaydının kuralları: planlanan set, sıradaki hareket, kutulara gelen değer, set ekleme/düzeltme/silme |
 | `sets.js` | Ortak parçalar: set girişi, girilen setler, ilk kilo önerileri, ipuçları, ⋯ menüsü, hareket değiştirme |
+| `search.js` | Hareket arama: Türkçe karakter gözetmez; ad, kas, grup ve yaygın adlar |
 | `howto.js` | Hazır hareketlerin kısa anlatımı ve vücut ağırlığı işareti (adlar `core/catalog.go` ile aynı) |
 | `timer.js` | Dinlenme: Antrenman modundaki şerit, nefes ekranı, baloncuk, Android alarmıyla eşgüdüm |
 | `sheets.js` | Paneller: hareket seçme, hareket düzenleme, program düzenleme ve kopyalama, hızlı puanlama |
@@ -161,7 +162,7 @@ Hepsi arayüzde, kayıtlı veriden her seferinde yeniden hesaplanır (ayrıca sa
 | Rekor | En ağır set (kardiyoda en uzun mesafe); istenirse belirli bir gün hariç | `records` |
 | Artırma önerisi | Aşağıda | `suggestion` |
 | Planlanan set sayısı | Son üç yapılıştaki asıl set sayısının ortancası; tek yapılışta en az 3, geçmiş yoksa 3 (kardiyoda en az 1). Karttaki "1/3" ve üstteki çubuk buna göredir. | `planned`, `finished` (log.js) |
-| Sıradaki program | Son programdan sonra geçmişte hangisi yapıldıysa o; ilk turda ya da aynı program tekrarlandıysa hazır sıra (Push › Pull › Legs, Upper › Lower); yoksa en uzun süredir yapılmayan. Eski antrenmanın programı, hareketlerin en az yarısı ortaksa tahmin edilir. | `programPlan`, `templateOf` (state.js) |
+| Sıradaki program | Kendi programı olan (hiç denememiş ya da son 5 antrenmanda kullanmış) için yalnızca kendi programlarından. Son programdan sonra geçmişte hangisi yapıldıysa o; ilk turda ya da aynı program tekrarlandıysa hazır sıra (Push › Pull › Legs, Upper › Lower); yoksa en uzun süredir yapılmayan. Eski antrenmanın programı, hareketlerin en az yarısı ortaksa tahmin edilir. | `programPlan`, `templateOf` (state.js) |
 | Alışılmadık set | 50'den çok tekrar; en iyi kilonun 1,6 katından ve 20 kg fazlasından büyük kilo; geçmiş yoksa 180 kg (tek eklemli ve vücut ağırlığında 100) üstü. Kaydetmeden önce sorulur. | `oddSet` (log.js) |
 | Vücut ağırlığı hareketi | `howto.js`'te işaretli ya da hiç kilo girilmemiş | `isBodyweight` |
 | Gidilen gün | En az bir set girilmiş gün (ısınma dahil) | `attendedDates` |
@@ -179,6 +180,10 @@ kilodaki** setlere bakılır:
 - Vücut ağırlığıyla yapılan hareketlerde (kilo 0) tüm setler `repMax`'a ulaştıysa
   "ağırlık eklemeyi dene" denir.
 
+Aralık ayarı varsayılansa (8–12) ama son 4 yapılışın çoğunda ortanca tekrar 8'in altındaysa
+5–8, 5'in altındaysa 3–5 kullanılır (`repRange`). Artış varsayılansa tek eklemli hareketlerde
+15 kg'ın altında 1 kg'dır (`weightStep`).
+
 Öneri, o harekette bugün henüz asıl set girilmemişse gösterilir.
 
 ### Kutulara gelen değerler (`prefill`, log.js)
@@ -186,6 +191,7 @@ kilodaki** setlere bakılır:
 - Kiloyu artırma önerisi varsa öneri (ilk sette).
 - Yoksa geçen seferin aynı sıradaki seti. Hedef tekrar yazılmaz; yapılmamış tekrar
   yanlışlıkla kaydolmasın diye.
+  Bugün bir önceki sette geçen seferden fazla ya da az yapıldıysa fark sonraki sete de eklenir.
 - Bugün geçen seferden farklı bir kiloyla çalışılıyorsa bugünkü son set.
 
 ### Set tamamlanınca ne olur? (`addSet`, log.js; `complete`, session.js)

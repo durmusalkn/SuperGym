@@ -134,21 +134,52 @@ export function templateOf(w) {
 // Hazır programların doğal sırası.
 const CYCLE = { push: 'pull', pull: 'legs', legs: 'push', upper: 'lower', lower: 'upper', fullbody: 'fullbody' }
 
-// Sıradaki program: bu programdan sonra geçen sefer hangisi yapıldıysa o; ilk turda hazır
-// programların doğal sırası; o da yoksa en uzun süredir yapılmayan. lastDone: id → tarih.
+// Sıradaki program. Kullanıcının kendi programı varsa (ve bırakıp hazırlara dönmediyse)
+// yalnızca onlardan seçilir. Son programdan sonra geçmişte hangisi yapıldıysa o; bilinmiyorsa
+// kendi programlarında listedeki sonraki, hazırlarda doğal sıra. lastDone: id → tarih.
 export function programPlan(date) {
   const done = state.data.workouts.filter((w) => w.date < date && hasSets(w)).map((w) => ({ date: w.date, t: templateOf(w) })).filter((x) => x.t)
   const lastDone = {}
   for (const x of done) lastDone[x.t.id] = x.date
-  const usable = (t) => (t?.exerciseIds.length ? t : null)
+  const usable = state.data.templates.filter((t) => t.exerciseIds.length)
+  const own = usable.filter((t) => !t.builtin)
+  const useOwn = own.length && (!own.some((t) => lastDone[t.id]) || done.slice(-5).some((x) => !x.t.builtin))
+  const pool = useOwn ? own : usable
   const last = done[done.length - 1]
-  if (!last) return { next: null, lastDone }
+  if (!last || !pool.includes(last.t)) {
+    // Kendi programına yeni başlıyor ya da araya başka program girmiş: en uzun süredir yapılmayan.
+    const oldest = [...pool].sort((x, y) => (lastDone[x.id] || '').localeCompare(lastDone[y.id] || ''))[0]
+    return { next: useOwn ? oldest : null, lastDone }
+  }
   let next = null
-  for (let k = done.length - 2; k >= 0 && !next; k--) if (done[k].t.id === last.t.id) next = usable(done[k + 1].t)
-  // Aynı program üst üste yapıldıysa doğal sıra daha doğru bir tahmindir.
-  if (!next || next.id === last.t.id) next = usable(state.data.templates.find((t) => t.builtin && t.builtin === CYCLE[last.t.builtin])) || next
-  next ||= usable(state.data.templates.find((t) => t.id === Object.keys(lastDone).sort((a, b) => lastDone[a].localeCompare(lastDone[b]))[0]))
+  for (let k = done.length - 2; k >= 0 && !next; k--) if (done[k].t.id === last.t.id && pool.includes(done[k + 1].t)) next = done[k + 1].t
+  // Aynı program üst üste yapıldıysa sıra daha doğru bir tahmindir.
+  if (!next || next.id === last.t.id) next = (useOwn ? own[(own.indexOf(last.t) + 1) % own.length] : usable.find((t) => t.builtin && t.builtin === CYCLE[last.t.builtin])) || next || last.t
   return { next, lastDone }
+}
+
+// Kilo artışı. Küçük (tek eklemli) hareketlerde 15 kg'ın altında 1 kg: 5'ten 7,5'e çıkmak
+// %50 artış olurdu. Kullanıcı artışı kendi değiştirdiyse o geçerlidir.
+const DEFAULT_STEP = 2.5
+export const weightStep = (ex, weight) => {
+  const step = ex.increment || DEFAULT_STEP
+  return step === DEFAULT_STEP && !ex.compound && (weight || 0) < 15 ? 1 : step
+}
+
+// Hedef tekrar aralığı. Ayar varsayılansa (8–12) ama son antrenmanların çoğunda daha az tekrar
+// yapıldıysa kişi ağır çalışıyordur: 5–8 ya da 3–5 kullanılır.
+function repRange(ex, date) {
+  const min = ex.repMin || 8
+  const max = ex.repMax || 12
+  if (min !== 8 || max !== 12) return [min, max]
+  const middle = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)]
+  const recent = history(ex.id)
+    .filter((x) => x.date < date)
+    .slice(-4)
+    .map((x) => middle(x.sets.map((s) => s.reps || 0)))
+  const low = recent.filter((r) => r < min)
+  if (low.length <= recent.length / 2) return [min, max]
+  return middle(low) < 5 ? [3, 5] : [5, 8]
 }
 
 // Tahmini tek tekrar maksimumu (Epley).
@@ -178,8 +209,7 @@ export function suggestion(ex, date) {
   if (ex.kind !== 'weight') return null
   const last = lastBefore(ex.id, date)
   if (!last) return null
-  const repMin = ex.repMin || 8
-  const repMax = ex.repMax || 12
+  const [repMin, repMax] = repRange(ex, date)
   const top = Math.max(...last.sets.map((s) => s.weight || 0))
   const topSets = last.sets.filter((s) => (s.weight || 0) === top)
   const allDone = topSets.every((s) => (s.reps || 0) >= repMax)
@@ -187,7 +217,7 @@ export function suggestion(ex, date) {
     return allDone ? { weight: 0, reps: repMax, increase: true, text: `Tüm setlerde ${repMax}+ tekrar yaptın: ağırlık eklemeyi dene.` } : null
   }
   if (allDone) {
-    const weight = Math.round((top + (ex.increment || 2.5)) * 100) / 100
+    const weight = Math.round((top + weightStep(ex, top)) * 100) / 100
     return { weight, reps: repMin, increase: true, text: `${weight.toLocaleString('tr-TR')} kg dene (geçen sefer tüm setlerde ${repMax}+ tekrar)` }
   }
   const reps = Math.min(repMax, Math.max(...topSets.map((s) => s.reps || 0)) + 1)
